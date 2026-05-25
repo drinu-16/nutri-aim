@@ -9,6 +9,8 @@ import {
   TrendingUp,
   Settings as SettingsIcon,
   Apple,
+  Scale,
+  Sparkles,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -51,7 +53,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { toast } from "sonner";
 
 import { useTracker } from "@/hooks/use-tracker";
-import { dayKey, isSameDay, type FoodEntry, type Goals } from "@/lib/storage";
+import { dayKey, isSameDay, recommendedMacros, type FoodEntry, type Goals, type WeightEntry } from "@/lib/storage";
 
 export const Route = createFileRoute("/")({
   component: Index,
