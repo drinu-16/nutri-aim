@@ -20,6 +20,37 @@ export type Goals = {
 const ENTRIES_KEY = "ct_entries_v1";
 const GOALS_KEY = "ct_goals_v1";
 const FAVORITES_KEY = "ct_favorites_v1";
+const WEIGHTS_KEY = "ct_weights_v1";
+
+export type WeightEntry = { id: string; weight: number; unit: "kg" | "lb"; timestamp: number; note?: string };
+
+export function loadWeights(): WeightEntry[] {
+  if (typeof window === "undefined") return [];
+  try {
+    return JSON.parse(localStorage.getItem(WEIGHTS_KEY) || "[]");
+  } catch {
+    return [];
+  }
+}
+export function saveWeights(w: WeightEntry[]) {
+  localStorage.setItem(WEIGHTS_KEY, JSON.stringify(w));
+  window.dispatchEvent(new Event("ct:update"));
+}
+
+export function recommendedMacros(calories: number, goal: Goals["weightGoal"]) {
+  // ratios = % of calories from protein/carbs/fat
+  const ratios =
+    goal === "lose"
+      ? { p: 0.4, c: 0.35, f: 0.25 }
+      : goal === "gain"
+        ? { p: 0.3, c: 0.45, f: 0.25 }
+        : { p: 0.3, c: 0.4, f: 0.3 };
+  return {
+    protein: Math.round((calories * ratios.p) / 4),
+    carbs: Math.round((calories * ratios.c) / 4),
+    fat: Math.round((calories * ratios.f) / 9),
+  };
+}
 
 export const defaultGoals: Goals = {
   calories: 2000,

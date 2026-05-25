@@ -3,23 +3,28 @@ import {
   loadEntries,
   loadGoals,
   loadFavorites,
+  loadWeights,
   saveEntries,
   saveGoals,
   saveFavorites,
+  saveWeights,
   type FoodEntry,
   type Goals,
+  type WeightEntry,
 } from "@/lib/storage";
 
 export function useTracker() {
   const [entries, setEntries] = useState<FoodEntry[]>([]);
   const [goals, setGoals] = useState<Goals>(loadGoals());
   const [favorites, setFavorites] = useState<FoodEntry[]>([]);
+  const [weights, setWeights] = useState<WeightEntry[]>([]);
   const [mounted, setMounted] = useState(false);
 
   const refresh = useCallback(() => {
     setEntries(loadEntries());
     setGoals(loadGoals());
     setFavorites(loadFavorites());
+    setWeights(loadWeights());
   }, []);
 
   useEffect(() => {
@@ -54,6 +59,26 @@ export function useTracker() {
   const removeFavorite = (id: string) => {
     saveFavorites(loadFavorites().filter((f) => f.id !== id));
   };
+  const addWeight = (w: Omit<WeightEntry, "id" | "timestamp"> & { timestamp?: number }) => {
+    const entry: WeightEntry = { ...w, id: crypto.randomUUID(), timestamp: w.timestamp ?? Date.now() };
+    saveWeights([entry, ...loadWeights()]);
+  };
+  const removeWeight = (id: string) => {
+    saveWeights(loadWeights().filter((w) => w.id !== id));
+  };
 
-  return { entries, goals, favorites, addEntry, removeEntry, updateGoals, addFavorite, removeFavorite, mounted };
+  return {
+    entries,
+    goals,
+    favorites,
+    weights,
+    addEntry,
+    removeEntry,
+    updateGoals,
+    addFavorite,
+    removeFavorite,
+    addWeight,
+    removeWeight,
+    mounted,
+  };
 }
