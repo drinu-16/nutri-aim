@@ -604,7 +604,174 @@ function StatsPanel({
           </ResponsiveContainer>
         </CardContent>
       </Card>
+
+      <Card className="md:col-span-3">
+        <CardHeader className="pb-2 flex flex-row items-center justify-between">
+          <CardTitle className="text-sm font-medium flex items-center gap-1.5">
+            <Scale className="h-3.5 w-3.5" /> Weight log
+          </CardTitle>
+          {weights.length > 0 && (
+            <span className="text-xs text-muted-foreground tabular-nums">
+              Latest {weights[0].weight} {weights[0].unit}
+            </span>
+          )}
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {weights.length === 0 ? (
+            <p className="text-xs text-muted-foreground py-4 text-center">
+              No weigh-ins yet. Tap the scale icon in the header to log one.
+            </p>
+          ) : (
+            <>
+              <div className="h-[200px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart
+                    data={[...weights]
+                      .sort((a, b) => a.timestamp - b.timestamp)
+                      .map((w) => ({
+                        label: new Date(w.timestamp).toLocaleDateString(undefined, {
+                          month: "short",
+                          day: "numeric",
+                        }),
+                        weight: w.weight,
+                      }))}
+                    margin={{ top: 5, right: 10, left: -10, bottom: 0 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                    <XAxis dataKey="label" stroke="var(--muted-foreground)" fontSize={12} />
+                    <YAxis stroke="var(--muted-foreground)" fontSize={12} domain={["auto", "auto"]} />
+                    <Tooltip
+                      contentStyle={{
+                        background: "var(--popover)",
+                        border: "1px solid var(--border)",
+                        borderRadius: 8,
+                        fontSize: 12,
+                      }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="weight"
+                      stroke="var(--chart-2)"
+                      strokeWidth={2}
+                      dot={{ r: 3 }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+              <ul className="divide-y max-h-48 overflow-auto">
+                {weights.map((w) => (
+                  <li key={w.id} className="flex items-center justify-between py-2 text-sm">
+                    <div>
+                      <span className="font-medium tabular-nums">
+                        {w.weight} {w.unit}
+                      </span>
+                      {w.note && (
+                        <span className="text-xs text-muted-foreground ml-2">{w.note}</span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs text-muted-foreground">
+                        {new Date(w.timestamp).toLocaleDateString(undefined, {
+                          month: "short",
+                          day: "numeric",
+                        })}
+                      </span>
+                      <button
+                        onClick={() => onRemoveWeight(w.id)}
+                        className="text-muted-foreground hover:text-destructive"
+                        aria-label="Remove weigh-in"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </CardContent>
+      </Card>
     </div>
+  );
+}
+
+function WeightDialog({
+  latest,
+  onAdd,
+}: {
+  latest?: WeightEntry;
+  onAdd: (w: Omit<WeightEntry, "id" | "timestamp">) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [weight, setWeight] = useState("");
+  const [unit, setUnit] = useState<"kg" | "lb">(latest?.unit ?? "kg");
+  const [note, setNote] = useState("");
+
+  const submit = () => {
+    const n = Number(weight);
+    if (!n || n <= 0) return;
+    onAdd({ weight: Math.round(n * 10) / 10, unit, note: note.trim() || undefined });
+    setWeight("");
+    setNote("");
+    setOpen(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label="Log weight">
+          <Scale className="h-4 w-4" />
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Log weigh-in</DialogTitle>
+          <DialogDescription>
+            {latest ? `Last: ${latest.weight} ${latest.unit}` : "Track your weight over time."}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-3">
+          <div className="grid grid-cols-[1fr_100px] gap-3">
+            <div className="grid gap-1.5">
+              <Label>Weight</Label>
+              <Input
+                autoFocus
+                type="number"
+                inputMode="decimal"
+                step="0.1"
+                value={weight}
+                onChange={(e) => setWeight(e.target.value)}
+                placeholder="0.0"
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Unit</Label>
+              <Select value={unit} onValueChange={(v) => setUnit(v as "kg" | "lb")}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="kg">kg</SelectItem>
+                  <SelectItem value="lb">lb</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="grid gap-1.5">
+            <Label className="text-xs">Note (optional)</Label>
+            <Input
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="e.g. morning, post-workout"
+              maxLength={60}
+            />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button onClick={submit}>Save</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
