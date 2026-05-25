@@ -149,6 +149,17 @@ function Index() {
           </Card>
         </section>
 
+        {/* Weight summary */}
+        <section>
+          <WeightSummary
+            weights={t.weights}
+            onAdd={(w) => {
+              t.addWeight(w);
+              toast.success("Weight logged", { description: `${w.weight} ${w.unit}` });
+            }}
+          />
+        </section>
+
         {/* Quick add */}
         <QuickAdd
           favorites={t.favorites}
