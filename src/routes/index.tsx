@@ -149,6 +149,17 @@ function Index() {
           </Card>
         </section>
 
+        {/* Weight summary */}
+        <section>
+          <WeightSummary
+            weights={t.weights}
+            onAdd={(w) => {
+              t.addWeight(w);
+              toast.success("Weight logged", { description: `${w.weight} ${w.unit}` });
+            }}
+          />
+        </section>
+
         {/* Quick add */}
         <QuickAdd
           favorites={t.favorites}
@@ -695,12 +706,96 @@ function StatsPanel({
   );
 }
 
+function WeightSummary({
+  weights,
+  onAdd,
+}: {
+  weights: WeightEntry[];
+  onAdd: (w: Omit<WeightEntry, "id" | "timestamp">) => void;
+}) {
+  const sorted = useMemo(() => [...weights].sort((a, b) => a.timestamp - b.timestamp), [weights]);
+  const latest = sorted[sorted.length - 1];
+  const previous = sorted[sorted.length - 2];
+  const delta = latest && previous ? latest.weight - previous.weight : 0;
+  const spark = sorted.slice(-14).map((w) => ({ t: w.timestamp, weight: w.weight }));
+
+  return (
+    <Card>
+      <CardContent className="p-4 flex items-center gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="grid place-items-center h-10 w-10 rounded-full bg-secondary">
+            <Scale className="h-4 w-4" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-xs text-muted-foreground">Current weight</div>
+            {latest ? (
+              <div className="flex items-baseline gap-2">
+                <div className="text-2xl font-light tabular-nums">
+                  {latest.weight}
+                  <span className="text-sm text-muted-foreground font-normal"> {latest.unit}</span>
+                </div>
+                {previous && (
+                  <div
+                    className={`text-xs tabular-nums ${
+                      delta === 0
+                        ? "text-muted-foreground"
+                        : delta < 0
+                          ? "text-[color:var(--chart-2)]"
+                          : "text-destructive"
+                    }`}
+                  >
+                    {delta > 0 ? "+" : ""}
+                    {delta.toFixed(1)} {latest.unit}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="text-sm text-muted-foreground">No weigh-ins yet</div>
+            )}
+          </div>
+        </div>
+
+        {spark.length > 1 && (
+          <div className="flex-1 h-12 min-w-0">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={spark} margin={{ top: 4, right: 4, left: 4, bottom: 4 }}>
+                <YAxis hide domain={["dataMin - 0.5", "dataMax + 0.5"]} />
+                <Line
+                  type="monotone"
+                  dataKey="weight"
+                  stroke="var(--chart-2)"
+                  strokeWidth={2}
+                  dot={false}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+
+        <div className="ml-auto shrink-0">
+          <WeightDialog
+            latest={latest}
+            onAdd={onAdd}
+            trigger={
+              <Button size="sm" variant="outline" className="gap-1">
+                <Plus className="h-4 w-4" /> Weigh in
+              </Button>
+            }
+          />
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 function WeightDialog({
   latest,
   onAdd,
+  trigger,
 }: {
   latest?: WeightEntry;
   onAdd: (w: Omit<WeightEntry, "id" | "timestamp">) => void;
+  trigger?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [weight, setWeight] = useState("");
@@ -719,9 +814,11 @@ function WeightDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Log weight">
-          <Scale className="h-4 w-4" />
-        </Button>
+        {trigger ?? (
+          <Button variant="ghost" size="icon" aria-label="Log weight">
+            <Scale className="h-4 w-4" />
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
