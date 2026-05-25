@@ -911,6 +911,27 @@ function SettingsDialog({ goals, onSave }: { goals: Goals; onSave: (g: Goals) =>
               onChange={(e) => setG({ ...g, calories: Math.max(0, Number(e.target.value) || 0) })}
             />
           </div>
+          <div className="flex items-center justify-between rounded-md border border-dashed px-3 py-2">
+            <div className="text-xs text-muted-foreground">
+              Suggested split for{" "}
+              <span className="capitalize text-foreground">{g.weightGoal}</span>:{" "}
+              <span className="tabular-nums">
+                {recommendedMacros(g.calories, g.weightGoal).protein}P ·{" "}
+                {recommendedMacros(g.calories, g.weightGoal).carbs}C ·{" "}
+                {recommendedMacros(g.calories, g.weightGoal).fat}F
+              </span>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                const r = recommendedMacros(g.calories, g.weightGoal);
+                setG({ ...g, ...r });
+              }}
+            >
+              <Sparkles className="h-3.5 w-3.5" /> Use
+            </Button>
+          </div>
           <div className="grid grid-cols-3 gap-3">
             <div className="grid gap-1.5">
               <Label className="text-xs">Protein (g)</Label>
