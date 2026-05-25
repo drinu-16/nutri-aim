@@ -87,7 +87,16 @@ function Index() {
             <Apple className="h-5 w-5" />
             <h1 className="text-lg font-semibold tracking-tight">Calorie</h1>
           </div>
-          <SettingsDialog goals={t.goals} onSave={t.updateGoals} />
+          <div className="flex items-center gap-1">
+            <WeightDialog
+              latest={t.weights[0]}
+              onAdd={(w) => {
+                t.addWeight(w);
+                toast.success("Weight logged", { description: `${w.weight} ${w.unit}` });
+              }}
+            />
+            <SettingsDialog goals={t.goals} onSave={t.updateGoals} />
+          </div>
         </div>
       </header>
 
@@ -217,7 +226,7 @@ function Index() {
           </TabsContent>
 
           <TabsContent value="stats">
-            <StatsPanel entries={t.entries} goals={t.goals} />
+            <StatsPanel entries={t.entries} goals={t.goals} weights={t.weights} onRemoveWeight={t.removeWeight} />
           </TabsContent>
 
           <TabsContent value="history">
