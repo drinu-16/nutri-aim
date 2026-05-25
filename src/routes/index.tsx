@@ -791,9 +791,11 @@ function WeightSummary({
 function WeightDialog({
   latest,
   onAdd,
+  trigger,
 }: {
   latest?: WeightEntry;
   onAdd: (w: Omit<WeightEntry, "id" | "timestamp">) => void;
+  trigger?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [weight, setWeight] = useState("");
@@ -812,9 +814,11 @@ function WeightDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Log weight">
-          <Scale className="h-4 w-4" />
-        </Button>
+        {trigger ?? (
+          <Button variant="ghost" size="icon" aria-label="Log weight">
+            <Scale className="h-4 w-4" />
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
