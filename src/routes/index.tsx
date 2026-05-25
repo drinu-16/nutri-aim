@@ -483,7 +483,17 @@ function QuickAdd({
   );
 }
 
-function StatsPanel({ entries, goals }: { entries: FoodEntry[]; goals: Goals }) {
+function StatsPanel({
+  entries,
+  goals,
+  weights,
+  onRemoveWeight,
+}: {
+  entries: FoodEntry[];
+  goals: Goals;
+  weights: WeightEntry[];
+  onRemoveWeight: (id: string) => void;
+}) {
   const last7 = useMemo(() => {
     const days: { day: string; label: string; calories: number; protein: number; carbs: number; fat: number }[] = [];
     for (let i = 6; i >= 0; i--) {
