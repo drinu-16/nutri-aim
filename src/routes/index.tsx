@@ -1,26 +1,767 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import {
+  Plus,
+  Trash2,
+  Star,
+  Target,
+  Flame,
+  TrendingUp,
+  Settings as SettingsIcon,
+  Apple,
+} from "lucide-react";
+import {
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  BarChart,
+  Bar,
+  PieChart,
+  Pie,
+  Cell,
+} from "recharts";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Toaster } from "@/components/ui/sonner";
+import { toast } from "sonner";
+
+import { useTracker } from "@/hooks/use-tracker";
+import { dayKey, isSameDay, type FoodEntry, type Goals } from "@/lib/storage";
 
 export const Route = createFileRoute("/")({
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. For sites with multiple pages (About, Services, Contact, etc.),
-// create separate route files (about.tsx, services.tsx, contact.tsx) — don't put all pages in this file.
-function PlaceholderIndex() {
+const MEALS: FoodEntry["meal"][] = ["breakfast", "lunch", "dinner", "snack"];
+
+function Index() {
+  const t = useTracker();
+  if (!t.mounted) return <div className="min-h-screen bg-background" />;
+
+  const today = t.entries.filter((e) => isSameDay(e.timestamp));
+  const totals = today.reduce(
+    (a, e) => ({
+      calories: a.calories + e.calories,
+      protein: a.protein + e.protein,
+      carbs: a.carbs + e.carbs,
+      fat: a.fat + e.fat,
+    }),
+    { calories: 0, protein: 0, carbs: 0, fat: 0 },
+  );
+  const remaining = Math.max(0, t.goals.calories - totals.calories);
+  const pct = Math.min(100, (totals.calories / t.goals.calories) * 100);
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="min-h-screen bg-background text-foreground">
+      <Toaster position="top-center" />
+      <header className="border-b">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
+          <div className="flex items-center gap-2">
+            <Apple className="h-5 w-5" />
+            <h1 className="text-lg font-semibold tracking-tight">Calorie</h1>
+          </div>
+          <SettingsDialog goals={t.goals} onSave={t.updateGoals} />
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-4 py-6 space-y-6">
+        {/* Hero summary — live updates */}
+        <section className="grid gap-4 md:grid-cols-3">
+          <Card className="md:col-span-2">
+            <CardHeader className="pb-2">
+              <CardDescription className="flex items-center gap-1.5">
+                <Flame className="h-3.5 w-3.5" /> Today
+              </CardDescription>
+              <CardTitle className="text-4xl font-light tabular-nums">
+                {Math.round(totals.calories)}
+                <span className="text-base text-muted-foreground font-normal">
+                  {" "}
+                  / {t.goals.calories} kcal
+                </span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Progress value={pct} className="h-2" />
+              <div className="flex justify-between text-xs text-muted-foreground">
+                <span>{Math.round(remaining)} remaining</span>
+                <span>{Math.round(pct)}% of goal</span>
+              </div>
+              <div className="grid grid-cols-3 gap-3 pt-2">
+                <MacroBar label="Protein" value={totals.protein} goal={t.goals.protein} unit="g" />
+                <MacroBar label="Carbs" value={totals.carbs} goal={t.goals.carbs} unit="g" />
+                <MacroBar label="Fat" value={totals.fat} goal={t.goals.fat} unit="g" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription className="flex items-center gap-1.5">
+                <Target className="h-3.5 w-3.5" /> Goal
+              </CardDescription>
+              <CardTitle className="text-2xl font-light capitalize">
+                {t.goals.weightGoal === "lose"
+                  ? "Lose weight"
+                  : t.goals.weightGoal === "gain"
+                    ? "Gain weight"
+                    : "Maintain"}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <MacroRing totals={totals} goals={t.goals} />
+            </CardContent>
+          </Card>
+        </section>
+
+        {/* Quick add */}
+        <QuickAdd
+          favorites={t.favorites}
+          onAdd={(e) => {
+            t.addEntry(e);
+            toast.success(`Added ${e.name}`, { description: `+${e.calories} kcal` });
+          }}
+          onAddFav={(e) => t.addFavorite(e as FoodEntry)}
+          onRemoveFav={t.removeFavorite}
+        />
+
+        <Tabs defaultValue="today">
+          <TabsList>
+            <TabsTrigger value="today">Today</TabsTrigger>
+            <TabsTrigger value="stats">Stats</TabsTrigger>
+            <TabsTrigger value="history">History</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="today" className="space-y-3">
+            {MEALS.map((m) => {
+              const items = today.filter((e) => e.meal === m);
+              const cal = items.reduce((a, e) => a + e.calories, 0);
+              return (
+                <Card key={m}>
+                  <CardHeader className="pb-2 flex flex-row items-center justify-between">
+                    <CardTitle className="text-sm font-medium capitalize">{m}</CardTitle>
+                    <span className="text-sm tabular-nums text-muted-foreground">
+                      {Math.round(cal)} kcal
+                    </span>
+                  </CardHeader>
+                  <CardContent className="pt-0">
+                    {items.length === 0 ? (
+                      <p className="text-xs text-muted-foreground py-2">Nothing logged yet.</p>
+                    ) : (
+                      <ul className="divide-y">
+                        {items.map((e) => (
+                          <li
+                            key={e.id}
+                            className="flex items-center justify-between py-2 text-sm"
+                          >
+                            <div className="min-w-0">
+                              <div className="truncate font-medium">{e.name}</div>
+                              <div className="text-xs text-muted-foreground tabular-nums">
+                                P {e.protein}g · C {e.carbs}g · F {e.fat}g
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-3 shrink-0">
+                              <span className="tabular-nums">{e.calories}</span>
+                              <button
+                                onClick={() => t.addFavorite(e)}
+                                className="text-muted-foreground hover:text-foreground"
+                                aria-label="Save as favorite"
+                              >
+                                <Star className="h-4 w-4" />
+                              </button>
+                              <button
+                                onClick={() => {
+                                  t.removeEntry(e.id);
+                                  toast("Removed");
+                                }}
+                                className="text-muted-foreground hover:text-destructive"
+                                aria-label="Remove"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </TabsContent>
+
+          <TabsContent value="stats">
+            <StatsPanel entries={t.entries} goals={t.goals} />
+          </TabsContent>
+
+          <TabsContent value="history">
+            <HistoryPanel entries={t.entries} goals={t.goals} onRemove={t.removeEntry} />
+          </TabsContent>
+        </Tabs>
+      </main>
     </div>
   );
 }
 
-function Index() {
-  return <PlaceholderIndex />;
+function MacroBar({
+  label,
+  value,
+  goal,
+  unit,
+}: {
+  label: string;
+  value: number;
+  goal: number;
+  unit: string;
+}) {
+  const pct = Math.min(100, (value / goal) * 100);
+  return (
+    <div className="space-y-1">
+      <div className="flex justify-between text-xs">
+        <span className="text-muted-foreground">{label}</span>
+        <span className="tabular-nums">
+          {Math.round(value)}/{goal}
+          {unit}
+        </span>
+      </div>
+      <Progress value={pct} className="h-1.5" />
+    </div>
+  );
+}
+
+function MacroRing({
+  totals,
+  goals,
+}: {
+  totals: { protein: number; carbs: number; fat: number };
+  goals: Goals;
+}) {
+  const data = [
+    { name: "Protein", value: Math.max(0.01, totals.protein * 4), color: "var(--chart-1)" },
+    { name: "Carbs", value: Math.max(0.01, totals.carbs * 4), color: "var(--chart-2)" },
+    { name: "Fat", value: Math.max(0.01, totals.fat * 9), color: "var(--chart-4)" },
+  ];
+  const sum = totals.protein * 4 + totals.carbs * 4 + totals.fat * 9;
+  return (
+    <div className="relative h-[140px]">
+      <ResponsiveContainer width="100%" height="100%">
+        <PieChart>
+          <Pie
+            data={data}
+            innerRadius={45}
+            outerRadius={65}
+            paddingAngle={2}
+            dataKey="value"
+            stroke="none"
+          >
+            {data.map((d, i) => (
+              <Cell key={i} fill={d.color} />
+            ))}
+          </Pie>
+        </PieChart>
+      </ResponsiveContainer>
+      <div className="absolute inset-0 grid place-items-center pointer-events-none">
+        <div className="text-center">
+          <div className="text-xs text-muted-foreground">Macro kcal</div>
+          <div className="text-lg font-medium tabular-nums">{Math.round(sum)}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function QuickAdd({
+  favorites,
+  onAdd,
+  onAddFav,
+  onRemoveFav,
+}: {
+  favorites: FoodEntry[];
+  onAdd: (e: Omit<FoodEntry, "id" | "timestamp">) => void;
+  onAddFav: (e: Omit<FoodEntry, "id" | "timestamp">) => void;
+  onRemoveFav: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [calories, setCalories] = useState("");
+  const [protein, setProtein] = useState("");
+  const [carbs, setCarbs] = useState("");
+  const [fat, setFat] = useState("");
+  const [meal, setMeal] = useState<FoodEntry["meal"]>(() => {
+    const h = new Date().getHours();
+    if (h < 11) return "breakfast";
+    if (h < 15) return "lunch";
+    if (h < 21) return "dinner";
+    return "snack";
+  });
+
+  const submit = (saveFav?: boolean) => {
+    if (!name.trim() || !calories) return;
+    const entry = {
+      name: name.trim().slice(0, 60),
+      calories: Math.max(0, Math.round(Number(calories) || 0)),
+      protein: Math.max(0, Math.round(Number(protein) || 0)),
+      carbs: Math.max(0, Math.round(Number(carbs) || 0)),
+      fat: Math.max(0, Math.round(Number(fat) || 0)),
+      meal,
+    };
+    onAdd(entry);
+    if (saveFav) onAddFav(entry);
+    setName("");
+    setCalories("");
+    setProtein("");
+    setCarbs("");
+    setFat("");
+    setOpen(false);
+  };
+
+  return (
+    <Card>
+      <CardContent className="p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="text-sm font-medium">Quick log</div>
+            <div className="text-xs text-muted-foreground">Tap a favorite or add new</div>
+          </div>
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+              <Button size="sm" className="gap-1">
+                <Plus className="h-4 w-4" /> Log food
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Log food</DialogTitle>
+                <DialogDescription>Enter what you ate. Macros are optional.</DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-3">
+                <div className="grid gap-1.5">
+                  <Label>Name</Label>
+                  <Input
+                    autoFocus
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="e.g. Greek yogurt"
+                    maxLength={60}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="grid gap-1.5">
+                    <Label>Calories</Label>
+                    <Input
+                      type="number"
+                      inputMode="numeric"
+                      value={calories}
+                      onChange={(e) => setCalories(e.target.value)}
+                      placeholder="0"
+                    />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label>Meal</Label>
+                    <Select value={meal} onValueChange={(v) => setMeal(v as FoodEntry["meal"])}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {MEALS.map((m) => (
+                          <SelectItem key={m} value={m} className="capitalize">
+                            {m}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="grid gap-1.5">
+                    <Label className="text-xs">Protein (g)</Label>
+                    <Input
+                      type="number"
+                      value={protein}
+                      onChange={(e) => setProtein(e.target.value)}
+                      placeholder="0"
+                    />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label className="text-xs">Carbs (g)</Label>
+                    <Input
+                      type="number"
+                      value={carbs}
+                      onChange={(e) => setCarbs(e.target.value)}
+                      placeholder="0"
+                    />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label className="text-xs">Fat (g)</Label>
+                    <Input
+                      type="number"
+                      value={fat}
+                      onChange={(e) => setFat(e.target.value)}
+                      placeholder="0"
+                    />
+                  </div>
+                </div>
+              </div>
+              <DialogFooter className="gap-2">
+                <Button variant="outline" onClick={() => submit(true)}>
+                  <Star className="h-4 w-4" /> Save & log
+                </Button>
+                <Button onClick={() => submit(false)}>Log</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </div>
+
+        {favorites.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {favorites.map((f) => (
+              <div key={f.id} className="group relative">
+                <button
+                  onClick={() => {
+                    onAdd({
+                      name: f.name,
+                      calories: f.calories,
+                      protein: f.protein,
+                      carbs: f.carbs,
+                      fat: f.fat,
+                      meal,
+                    });
+                  }}
+                  className="flex items-center gap-2 rounded-full border bg-background px-3 py-1.5 text-xs hover:bg-accent transition-colors"
+                >
+                  <span className="font-medium">{f.name}</span>
+                  <span className="text-muted-foreground tabular-nums">{f.calories}</span>
+                </button>
+                <button
+                  onClick={() => onRemoveFav(f.id)}
+                  className="absolute -top-1.5 -right-1.5 hidden group-hover:grid place-items-center h-4 w-4 rounded-full bg-foreground text-background text-[10px]"
+                  aria-label="Remove favorite"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function StatsPanel({ entries, goals }: { entries: FoodEntry[]; goals: Goals }) {
+  const last7 = useMemo(() => {
+    const days: { day: string; label: string; calories: number; protein: number; carbs: number; fat: number }[] = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const k = dayKey(d.getTime());
+      const dayEntries = entries.filter((e) => dayKey(e.timestamp) === k);
+      days.push({
+        day: k,
+        label: d.toLocaleDateString(undefined, { weekday: "short" }),
+        calories: dayEntries.reduce((a, e) => a + e.calories, 0),
+        protein: dayEntries.reduce((a, e) => a + e.protein, 0),
+        carbs: dayEntries.reduce((a, e) => a + e.carbs, 0),
+        fat: dayEntries.reduce((a, e) => a + e.fat, 0),
+      });
+    }
+    return days;
+  }, [entries]);
+
+  const avg = Math.round(last7.reduce((a, d) => a + d.calories, 0) / 7);
+  const onTarget = last7.filter(
+    (d) => d.calories > 0 && Math.abs(d.calories - goals.calories) <= goals.calories * 0.1,
+  ).length;
+  const streak = useMemo(() => {
+    let s = 0;
+    for (let i = last7.length - 1; i >= 0; i--) {
+      if (last7[i].calories > 0) s++;
+      else break;
+    }
+    return s;
+  }, [last7]);
+
+  return (
+    <div className="grid gap-4 md:grid-cols-3">
+      <Card>
+        <CardHeader className="pb-1">
+          <CardDescription>7-day avg</CardDescription>
+          <CardTitle className="text-2xl font-light tabular-nums">{avg} kcal</CardTitle>
+        </CardHeader>
+      </Card>
+      <Card>
+        <CardHeader className="pb-1">
+          <CardDescription>Days on target</CardDescription>
+          <CardTitle className="text-2xl font-light tabular-nums">{onTarget} / 7</CardTitle>
+        </CardHeader>
+      </Card>
+      <Card>
+        <CardHeader className="pb-1">
+          <CardDescription className="flex items-center gap-1">
+            <TrendingUp className="h-3.5 w-3.5" /> Logging streak
+          </CardDescription>
+          <CardTitle className="text-2xl font-light tabular-nums">{streak} days</CardTitle>
+        </CardHeader>
+      </Card>
+
+      <Card className="md:col-span-3">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-medium">Calories — last 7 days</CardTitle>
+        </CardHeader>
+        <CardContent className="h-[220px]">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={last7} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+              <XAxis dataKey="label" stroke="var(--muted-foreground)" fontSize={12} />
+              <YAxis stroke="var(--muted-foreground)" fontSize={12} />
+              <Tooltip
+                contentStyle={{
+                  background: "var(--popover)",
+                  border: "1px solid var(--border)",
+                  borderRadius: 8,
+                  fontSize: 12,
+                }}
+              />
+              <Line
+                type="monotone"
+                dataKey="calories"
+                stroke="var(--foreground)"
+                strokeWidth={2}
+                dot={{ r: 3 }}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </CardContent>
+      </Card>
+
+      <Card className="md:col-span-3">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-medium">Macros — last 7 days (g)</CardTitle>
+        </CardHeader>
+        <CardContent className="h-[220px]">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={last7} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+              <XAxis dataKey="label" stroke="var(--muted-foreground)" fontSize={12} />
+              <YAxis stroke="var(--muted-foreground)" fontSize={12} />
+              <Tooltip
+                contentStyle={{
+                  background: "var(--popover)",
+                  border: "1px solid var(--border)",
+                  borderRadius: 8,
+                  fontSize: 12,
+                }}
+              />
+              <Bar dataKey="protein" stackId="a" fill="var(--chart-1)" />
+              <Bar dataKey="carbs" stackId="a" fill="var(--chart-2)" />
+              <Bar dataKey="fat" stackId="a" fill="var(--chart-4)" />
+            </BarChart>
+          </ResponsiveContainer>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function HistoryPanel({
+  entries,
+  goals,
+  onRemove,
+}: {
+  entries: FoodEntry[];
+  goals: Goals;
+  onRemove: (id: string) => void;
+}) {
+  const grouped = useMemo(() => {
+    const map = new Map<string, FoodEntry[]>();
+    for (const e of entries) {
+      const k = dayKey(e.timestamp);
+      if (!map.has(k)) map.set(k, []);
+      map.get(k)!.push(e);
+    }
+    return Array.from(map.entries()).sort((a, b) => (a[0] < b[0] ? 1 : -1));
+  }, [entries]);
+
+  if (grouped.length === 0) {
+    return (
+      <Card>
+        <CardContent className="py-10 text-center text-sm text-muted-foreground">
+          No entries yet. Log your first meal to get started.
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      {grouped.map(([k, items]) => {
+        const total = items.reduce((a, e) => a + e.calories, 0);
+        const d = new Date(items[0].timestamp);
+        const diff = total - goals.calories;
+        return (
+          <Card key={k}>
+            <CardHeader className="pb-2 flex flex-row items-center justify-between">
+              <CardTitle className="text-sm font-medium">
+                {d.toLocaleDateString(undefined, {
+                  weekday: "short",
+                  month: "short",
+                  day: "numeric",
+                })}
+              </CardTitle>
+              <div className="text-sm tabular-nums">
+                {Math.round(total)} kcal{" "}
+                <span
+                  className={
+                    diff > 0 ? "text-destructive text-xs" : "text-muted-foreground text-xs"
+                  }
+                >
+                  ({diff > 0 ? "+" : ""}
+                  {diff})
+                </span>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-0">
+              <ul className="divide-y">
+                {items.map((e) => (
+                  <li key={e.id} className="flex items-center justify-between py-2 text-sm">
+                    <div className="min-w-0">
+                      <div className="truncate">
+                        <span className="font-medium">{e.name}</span>
+                        <span className="text-xs text-muted-foreground capitalize ml-2">
+                          {e.meal}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span className="tabular-nums">{e.calories}</span>
+                      <button
+                        onClick={() => onRemove(e.id)}
+                        className="text-muted-foreground hover:text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        );
+      })}
+    </div>
+  );
+}
+
+function SettingsDialog({ goals, onSave }: { goals: Goals; onSave: (g: Goals) => void }) {
+  const [open, setOpen] = useState(false);
+  const [g, setG] = useState<Goals>(goals);
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o);
+        if (o) setG(goals);
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="icon">
+          <SettingsIcon className="h-4 w-4" />
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Goals</DialogTitle>
+          <DialogDescription>Set your daily targets.</DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-3">
+          <div className="grid gap-1.5">
+            <Label>Objective</Label>
+            <Select
+              value={g.weightGoal}
+              onValueChange={(v) => setG({ ...g, weightGoal: v as Goals["weightGoal"] })}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="lose">Lose weight</SelectItem>
+                <SelectItem value="maintain">Maintain</SelectItem>
+                <SelectItem value="gain">Gain weight</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid gap-1.5">
+            <Label>Daily calories</Label>
+            <Input
+              type="number"
+              value={g.calories}
+              onChange={(e) => setG({ ...g, calories: Math.max(0, Number(e.target.value) || 0) })}
+            />
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <div className="grid gap-1.5">
+              <Label className="text-xs">Protein (g)</Label>
+              <Input
+                type="number"
+                value={g.protein}
+                onChange={(e) => setG({ ...g, protein: Math.max(0, Number(e.target.value) || 0) })}
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label className="text-xs">Carbs (g)</Label>
+              <Input
+                type="number"
+                value={g.carbs}
+                onChange={(e) => setG({ ...g, carbs: Math.max(0, Number(e.target.value) || 0) })}
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label className="text-xs">Fat (g)</Label>
+              <Input
+                type="number"
+                value={g.fat}
+                onChange={(e) => setG({ ...g, fat: Math.max(0, Number(e.target.value) || 0) })}
+              />
+            </div>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button
+            onClick={() => {
+              onSave(g);
+              toast.success("Goals saved");
+              setOpen(false);
+            }}
+          >
+            Save
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 }
