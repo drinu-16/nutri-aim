@@ -457,13 +457,16 @@ function QuickAdd({
 
   const submit = (saveFav?: boolean) => {
     if (!name.trim() || !calories) return;
+    const [hh, mm] = time.split(":").map((v) => Number(v));
+    const ts = new Date();
+    if (!isNaN(hh) && !isNaN(mm)) ts.setHours(hh, mm, 0, 0);
     const entry = {
       name: name.trim().slice(0, 60),
       calories: Math.max(0, Math.round(Number(calories) || 0)),
       protein: Math.max(0, Math.round(Number(protein) || 0)),
       carbs: Math.max(0, Math.round(Number(carbs) || 0)),
       fat: Math.max(0, Math.round(Number(fat) || 0)),
-      meal,
+      timestamp: ts.getTime(),
     };
     onAdd(entry);
     if (saveFav) onAddFav(entry);
@@ -476,8 +479,11 @@ function QuickAdd({
     setPreviewUrl(null);
     setPlateItems([]);
     setIngredients("");
+    const d = new Date();
+    setTime(`${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`);
     setOpen(false);
   };
+
 
   return (
     <Card>
