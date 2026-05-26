@@ -660,19 +660,12 @@ function QuickAdd({
                     />
                   </div>
                   <div className="grid gap-1.5">
-                    <Label>Meal</Label>
-                    <Select value={meal} onValueChange={(v) => setMeal(v as FoodEntry["meal"])}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {MEALS.map((m) => (
-                          <SelectItem key={m} value={m} className="capitalize">
-                            {m}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Label>Time</Label>
+                    <Input
+                      type="time"
+                      value={time}
+                      onChange={(e) => setTime(e.target.value)}
+                    />
                   </div>
                 </div>
                 <div className="grid grid-cols-3 gap-3">
