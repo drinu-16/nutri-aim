@@ -1324,8 +1324,8 @@ function SettingsDialog({ goals, onSave }: { goals: Goals; onSave: (g: Goals) =>
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon">
-          <SettingsIcon className="h-4 w-4" />
+        <Button variant="outline" size="icon" className="h-10 w-10" aria-label="Settings">
+          <SettingsIcon className="h-5 w-5" />
         </Button>
       </DialogTrigger>
       <DialogContent>
