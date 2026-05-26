@@ -527,7 +527,19 @@ function QuickAdd({
                       e.target.value = "";
                     }}
                   />
-                  <div className="flex items-center gap-2">
+                  <input
+                    ref={plateRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handlePlateImage(f);
+                      e.target.value = "";
+                    }}
+                  />
+                  <div className="flex flex-wrap items-center gap-2">
                     <Button
                       type="button"
                       variant="secondary"
@@ -541,7 +553,22 @@ function QuickAdd({
                       ) : (
                         <Camera className="h-4 w-4" />
                       )}
-                      {scanning ? "Analyzing…" : previewUrl ? "Scan another" : "Take / upload photo"}
+                      Single food
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      className="gap-1.5"
+                      disabled={scanning}
+                      onClick={() => plateRef.current?.click()}
+                    >
+                      {scanning ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Camera className="h-4 w-4" />
+                      )}
+                      Whole plate
                     </Button>
                     {previewUrl && (
                       <img
@@ -551,7 +578,25 @@ function QuickAdd({
                       />
                     )}
                   </div>
+                  {plateItems.length > 0 && (
+                    <ul className="rounded border bg-muted/30 p-2 text-xs space-y-1 max-h-40 overflow-auto">
+                      {plateItems.map((it, i) => (
+                        <li key={i} className="flex items-center justify-between gap-2">
+                          <span className="truncate">
+                            <span className="font-medium">{it.item}</span>
+                            {it.estimatedAmount ? (
+                              <span className="text-muted-foreground"> · {it.estimatedAmount}</span>
+                            ) : null}
+                          </span>
+                          <span className="tabular-nums shrink-0">
+                            {Math.round(it.calories)} kcal
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
+
 
                 {/* Build from ingredients */}
                 <div className="rounded-md border border-dashed p-3 space-y-3">
