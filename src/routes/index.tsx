@@ -340,6 +340,10 @@ function QuickAdd({
   const [scanning, setScanning] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const plateRef = useRef<HTMLInputElement>(null);
+  const [plateItems, setPlateItems] = useState<
+    Array<{ item: string; estimatedAmount?: string; calories: number }>
+  >([]);
   const [ingredients, setIngredients] = useState("");
   const [computing, setComputing] = useState(false);
   const [meal, setMeal] = useState<FoodEntry["meal"]>(() => {
