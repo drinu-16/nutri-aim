@@ -228,6 +228,13 @@ function Index() {
                             onChange={(ts) => t.updateEntry(e.id, { timestamp: ts })}
                           />
                           <span className="tabular-nums shrink-0">{e.calories}</span>
+                          <EntryEdit
+                            entry={e}
+                            onSave={(patch) => {
+                              t.updateEntry(e.id, patch);
+                              toast.success("Updated");
+                            }}
+                          />
                           <button
                             onClick={() => t.addFavorite(e)}
                             className="text-muted-foreground hover:text-foreground shrink-0"
