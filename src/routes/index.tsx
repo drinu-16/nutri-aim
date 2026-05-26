@@ -511,6 +511,38 @@ function QuickAdd({
                   </div>
                 </div>
 
+                {/* Build from ingredients */}
+                <div className="rounded-md border border-dashed p-3 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-primary" />
+                    <span className="text-sm font-medium">Build from ingredients</span>
+                  </div>
+                  <Textarea
+                    value={ingredients}
+                    onChange={(e) => setIngredients(e.target.value)}
+                    placeholder={"One per line, with amounts when possible:\n2 eggs\n100g spinach\n1 tbsp olive oil"}
+                    rows={4}
+                    maxLength={1000}
+                  />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="gap-1.5"
+                    disabled={computing || !ingredients.trim()}
+                    onClick={computeFromIngredients}
+                  >
+                    {computing ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Sparkles className="h-4 w-4" />
+                    )}
+                    {computing ? "Calculating…" : "Calculate calories"}
+                  </Button>
+                </div>
+
+
+
 
                 <div className="grid gap-1.5">
                   <Label>Name</Label>
