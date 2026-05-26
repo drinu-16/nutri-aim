@@ -383,6 +383,35 @@ function QuickAdd({
     }
   };
 
+  const computeFromIngredients = async () => {
+    if (!ingredients.trim()) return;
+    setComputing(true);
+    try {
+      const res = await fetch("/api/analyze-meal", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ingredients, name: name.trim() || undefined }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const data = await res.json();
+      if (data.name) setName(String(data.name).slice(0, 60));
+      if (data.calories != null) setCalories(String(Math.round(data.calories)));
+      if (data.protein != null) setProtein(String(Math.round(data.protein)));
+      if (data.carbs != null) setCarbs(String(Math.round(data.carbs)));
+      if (data.fat != null) setFat(String(Math.round(data.fat)));
+      const items = Array.isArray(data.breakdown) ? data.breakdown.length : 0;
+      toast.success("Meal calculated", {
+        description: items ? `${items} ingredient${items === 1 ? "" : "s"}` : undefined,
+      });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Failed to compute";
+      toast.error("Couldn't calculate meal", { description: msg.slice(0, 140) });
+    } finally {
+      setComputing(false);
+    }
+  };
+
+
 
   const submit = (saveFav?: boolean) => {
     if (!name.trim() || !calories) return;
