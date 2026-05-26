@@ -84,6 +84,7 @@ export function useTracker() {
     updateGoals,
     addFavorite,
     removeFavorite,
+    updateFavorite,
     addWeight,
     removeWeight,
     mounted,
