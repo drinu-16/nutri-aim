@@ -66,7 +66,7 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const MEALS: FoodEntry["meal"][] = ["breakfast", "lunch", "dinner", "snack"];
+
 
 function Index() {
   const t = useTracker();
