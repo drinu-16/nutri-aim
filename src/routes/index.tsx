@@ -340,6 +340,10 @@ function QuickAdd({
   const [scanning, setScanning] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const plateRef = useRef<HTMLInputElement>(null);
+  const [plateItems, setPlateItems] = useState<
+    Array<{ item: string; estimatedAmount?: string; calories: number }>
+  >([]);
   const [ingredients, setIngredients] = useState("");
   const [computing, setComputing] = useState(false);
   const [meal, setMeal] = useState<FoodEntry["meal"]>(() => {
@@ -382,6 +386,43 @@ function QuickAdd({
       setScanning(false);
     }
   };
+
+  const handlePlateImage = async (file: File) => {
+    setScanning(true);
+    setPlateItems([]);
+    try {
+      const dataUrl: string = await new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result as string);
+        r.onerror = reject;
+        r.readAsDataURL(file);
+      });
+      setPreviewUrl(dataUrl);
+      const res = await fetch("/api/analyze-plate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageBase64: dataUrl }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const data = await res.json();
+      if (data.name) setName(String(data.name).slice(0, 60));
+      if (data.calories != null) setCalories(String(Math.round(data.calories)));
+      if (data.protein != null) setProtein(String(Math.round(data.protein)));
+      if (data.carbs != null) setCarbs(String(Math.round(data.carbs)));
+      if (data.fat != null) setFat(String(Math.round(data.fat)));
+      if (Array.isArray(data.items)) setPlateItems(data.items);
+      const n = Array.isArray(data.items) ? data.items.length : 0;
+      toast.success("Plate analyzed", {
+        description: n ? `${n} item${n === 1 ? "" : "s"} detected` : undefined,
+      });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Failed to analyze";
+      toast.error("Couldn't analyze plate", { description: msg.slice(0, 140) });
+    } finally {
+      setScanning(false);
+    }
+  };
+
 
   const computeFromIngredients = async () => {
     if (!ingredients.trim()) return;
@@ -432,6 +473,7 @@ function QuickAdd({
     setFat("");
     setAmount("");
     setPreviewUrl(null);
+    setPlateItems([]);
     setIngredients("");
     setOpen(false);
   };
@@ -485,7 +527,19 @@ function QuickAdd({
                       e.target.value = "";
                     }}
                   />
-                  <div className="flex items-center gap-2">
+                  <input
+                    ref={plateRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handlePlateImage(f);
+                      e.target.value = "";
+                    }}
+                  />
+                  <div className="flex flex-wrap items-center gap-2">
                     <Button
                       type="button"
                       variant="secondary"
@@ -499,7 +553,22 @@ function QuickAdd({
                       ) : (
                         <Camera className="h-4 w-4" />
                       )}
-                      {scanning ? "Analyzing…" : previewUrl ? "Scan another" : "Take / upload photo"}
+                      Single food
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      className="gap-1.5"
+                      disabled={scanning}
+                      onClick={() => plateRef.current?.click()}
+                    >
+                      {scanning ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Camera className="h-4 w-4" />
+                      )}
+                      Whole plate
                     </Button>
                     {previewUrl && (
                       <img
@@ -509,7 +578,25 @@ function QuickAdd({
                       />
                     )}
                   </div>
+                  {plateItems.length > 0 && (
+                    <ul className="rounded border bg-muted/30 p-2 text-xs space-y-1 max-h-40 overflow-auto">
+                      {plateItems.map((it, i) => (
+                        <li key={i} className="flex items-center justify-between gap-2">
+                          <span className="truncate">
+                            <span className="font-medium">{it.item}</span>
+                            {it.estimatedAmount ? (
+                              <span className="text-muted-foreground"> · {it.estimatedAmount}</span>
+                            ) : null}
+                          </span>
+                          <span className="tabular-nums shrink-0">
+                            {Math.round(it.calories)} kcal
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
+
 
                 {/* Build from ingredients */}
                 <div className="rounded-md border border-dashed p-3 space-y-3">
