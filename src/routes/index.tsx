@@ -340,6 +340,8 @@ function QuickAdd({
   const [scanning, setScanning] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [ingredients, setIngredients] = useState("");
+  const [computing, setComputing] = useState(false);
   const [meal, setMeal] = useState<FoodEntry["meal"]>(() => {
     const h = new Date().getHours();
     if (h < 11) return "breakfast";
