@@ -350,12 +350,9 @@ function QuickAdd({
   >([]);
   const [ingredients, setIngredients] = useState("");
   const [computing, setComputing] = useState(false);
-  const [meal, setMeal] = useState<FoodEntry["meal"]>(() => {
-    const h = new Date().getHours();
-    if (h < 11) return "breakfast";
-    if (h < 15) return "lunch";
-    if (h < 21) return "dinner";
-    return "snack";
+  const [time, setTime] = useState(() => {
+    const d = new Date();
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
   });
 
   const handleImage = async (file: File) => {
