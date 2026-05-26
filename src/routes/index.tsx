@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   Plus,
   Trash2,
@@ -11,6 +11,8 @@ import {
   Apple,
   Scale,
   Sparkles,
+  Camera,
+  Loader2,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -333,6 +335,10 @@ function QuickAdd({
   const [protein, setProtein] = useState("");
   const [carbs, setCarbs] = useState("");
   const [fat, setFat] = useState("");
+  const [amount, setAmount] = useState("");
+  const [scanning, setScanning] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [meal, setMeal] = useState<FoodEntry["meal"]>(() => {
     const h = new Date().getHours();
     if (h < 11) return "breakfast";
@@ -340,6 +346,40 @@ function QuickAdd({
     if (h < 21) return "dinner";
     return "snack";
   });
+
+  const handleImage = async (file: File) => {
+    setScanning(true);
+    try {
+      const dataUrl: string = await new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result as string);
+        r.onerror = reject;
+        r.readAsDataURL(file);
+      });
+      setPreviewUrl(dataUrl);
+      const res = await fetch("/api/analyze-food", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageBase64: dataUrl, amount }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const data = await res.json();
+      if (data.name) setName(String(data.name).slice(0, 60));
+      if (data.calories != null) setCalories(String(Math.round(data.calories)));
+      if (data.protein != null) setProtein(String(Math.round(data.protein)));
+      if (data.carbs != null) setCarbs(String(Math.round(data.carbs)));
+      if (data.fat != null) setFat(String(Math.round(data.fat)));
+      toast.success("Food identified", {
+        description: data.assumedAmount ? `Assumed: ${data.assumedAmount}` : undefined,
+      });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Failed to analyze";
+      toast.error("Couldn't scan food", { description: msg.slice(0, 140) });
+    } finally {
+      setScanning(false);
+    }
+  };
+
 
   const submit = (saveFav?: boolean) => {
     if (!name.trim() || !calories) return;
@@ -358,6 +398,8 @@ function QuickAdd({
     setProtein("");
     setCarbs("");
     setFat("");
+    setAmount("");
+    setPreviewUrl(null);
     setOpen(false);
   };
 
@@ -367,7 +409,7 @@ function QuickAdd({
         <div className="flex items-center justify-between">
           <div>
             <div className="text-sm font-medium">Quick log</div>
-            <div className="text-xs text-muted-foreground">Tap a favorite or add new</div>
+            <div className="text-xs text-muted-foreground">Scan, tap a favorite, or add new</div>
           </div>
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
@@ -378,9 +420,65 @@ function QuickAdd({
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>Log food</DialogTitle>
-                <DialogDescription>Enter what you ate. Macros are optional.</DialogDescription>
+                <DialogDescription>
+                  Scan with your camera or enter manually. Macros are optional.
+                </DialogDescription>
               </DialogHeader>
               <div className="grid gap-3">
+                {/* AI scan */}
+                <div className="rounded-md border border-dashed p-3 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-primary" />
+                    <span className="text-sm font-medium">Scan with AI</span>
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label className="text-xs">Estimated amount (optional)</Label>
+                    <Input
+                      value={amount}
+                      onChange={(e) => setAmount(e.target.value)}
+                      placeholder='e.g. "150g", "1 cup", "medium"'
+                      maxLength={40}
+                    />
+                  </div>
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleImage(f);
+                      e.target.value = "";
+                    }}
+                  />
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      className="gap-1.5"
+                      disabled={scanning}
+                      onClick={() => fileRef.current?.click()}
+                    >
+                      {scanning ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Camera className="h-4 w-4" />
+                      )}
+                      {scanning ? "Analyzing…" : previewUrl ? "Scan another" : "Take / upload photo"}
+                    </Button>
+                    {previewUrl && (
+                      <img
+                        src={previewUrl}
+                        alt="Scanned food"
+                        className="h-12 w-12 rounded object-cover border"
+                      />
+                    )}
+                  </div>
+                </div>
+
+
                 <div className="grid gap-1.5">
                   <Label>Name</Label>
                   <Input
