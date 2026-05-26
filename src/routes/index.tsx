@@ -94,13 +94,23 @@ function Index() {
             <Apple className="h-5 w-5" />
             <h1 className="text-lg font-semibold tracking-tight">Calorie</h1>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-2">
             <WeightDialog
               latest={t.weights[0]}
               onAdd={(w) => {
                 t.addWeight(w);
                 toast.success("Weight logged", { description: `${w.weight} ${w.unit}` });
               }}
+              trigger={
+                <Button variant="outline" size="default" className="gap-1.5 h-10 px-3">
+                  <Scale className="h-4 w-4" />
+                  <span className="text-sm font-medium">
+                    {t.weights[0]
+                      ? `${t.weights[0].weight} ${t.weights[0].unit}`
+                      : "Weight"}
+                  </span>
+                </Button>
+              }
             />
             <SettingsDialog goals={t.goals} onSave={t.updateGoals} />
           </div>
