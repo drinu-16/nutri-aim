@@ -330,7 +330,7 @@ function QuickAdd({
   onRemoveFav,
 }: {
   favorites: FoodEntry[];
-  onAdd: (e: Omit<FoodEntry, "id" | "timestamp">) => void;
+  onAdd: (e: Omit<FoodEntry, "id" | "timestamp"> & { timestamp?: number }) => void;
   onAddFav: (e: Omit<FoodEntry, "id" | "timestamp">) => void;
   onRemoveFav: (id: string) => void;
 }) {
