@@ -187,6 +187,7 @@ function Index() {
           }}
           onAddFav={(e) => t.addFavorite(e as FoodEntry)}
           onRemoveFav={t.removeFavorite}
+          onUpdateFav={t.updateFavorite}
         />
 
 
