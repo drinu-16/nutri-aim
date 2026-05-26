@@ -1233,8 +1233,11 @@ function HistoryPanel({
                     <div className="min-w-0">
                       <div className="truncate">
                         <span className="font-medium">{e.name}</span>
-                        <span className="text-xs text-muted-foreground capitalize ml-2">
-                          {e.meal}
+                        <span className="text-xs text-muted-foreground tabular-nums ml-2">
+                          {new Date(e.timestamp).toLocaleTimeString(undefined, {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
                         </span>
                       </div>
                     </div>
