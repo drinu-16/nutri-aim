@@ -10,12 +10,18 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiAnalyzePlateRouteImport } from './routes/api/analyze-plate'
 import { Route as ApiAnalyzeMealRouteImport } from './routes/api/analyze-meal'
 import { Route as ApiAnalyzeFoodRouteImport } from './routes/api/analyze-food'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAnalyzePlateRoute = ApiAnalyzePlateRouteImport.update({
+  id: '/api/analyze-plate',
+  path: '/api/analyze-plate',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAnalyzeMealRoute = ApiAnalyzeMealRouteImport.update({
@@ -33,30 +39,43 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/analyze-food': typeof ApiAnalyzeFoodRoute
   '/api/analyze-meal': typeof ApiAnalyzeMealRoute
+  '/api/analyze-plate': typeof ApiAnalyzePlateRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/analyze-food': typeof ApiAnalyzeFoodRoute
   '/api/analyze-meal': typeof ApiAnalyzeMealRoute
+  '/api/analyze-plate': typeof ApiAnalyzePlateRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api/analyze-food': typeof ApiAnalyzeFoodRoute
   '/api/analyze-meal': typeof ApiAnalyzeMealRoute
+  '/api/analyze-plate': typeof ApiAnalyzePlateRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/analyze-food' | '/api/analyze-meal'
+  fullPaths:
+    | '/'
+    | '/api/analyze-food'
+    | '/api/analyze-meal'
+    | '/api/analyze-plate'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/analyze-food' | '/api/analyze-meal'
-  id: '__root__' | '/' | '/api/analyze-food' | '/api/analyze-meal'
+  to: '/' | '/api/analyze-food' | '/api/analyze-meal' | '/api/analyze-plate'
+  id:
+    | '__root__'
+    | '/'
+    | '/api/analyze-food'
+    | '/api/analyze-meal'
+    | '/api/analyze-plate'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiAnalyzeFoodRoute: typeof ApiAnalyzeFoodRoute
   ApiAnalyzeMealRoute: typeof ApiAnalyzeMealRoute
+  ApiAnalyzePlateRoute: typeof ApiAnalyzePlateRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -66,6 +85,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/analyze-plate': {
+      id: '/api/analyze-plate'
+      path: '/api/analyze-plate'
+      fullPath: '/api/analyze-plate'
+      preLoaderRoute: typeof ApiAnalyzePlateRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/analyze-meal': {
@@ -89,7 +115,18 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiAnalyzeFoodRoute: ApiAnalyzeFoodRoute,
   ApiAnalyzeMealRoute: ApiAnalyzeMealRoute,
+  ApiAnalyzePlateRoute: ApiAnalyzePlateRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
