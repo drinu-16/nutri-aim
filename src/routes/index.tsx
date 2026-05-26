@@ -442,9 +442,11 @@ function TimeEdit({
 function EntryEdit({
   entry,
   onSave,
+  triggerClassName,
 }: {
   entry: FoodEntry;
   onSave: (patch: Partial<Omit<FoodEntry, "id">>) => void;
+  triggerClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(entry.name);
@@ -471,7 +473,7 @@ function EntryEdit({
     >
       <DialogTrigger asChild>
         <button
-          className="text-muted-foreground hover:text-foreground shrink-0"
+          className={triggerClassName ?? "text-muted-foreground hover:text-foreground shrink-0"}
           aria-label="Edit entry"
         >
           <Pencil className="h-4 w-4" />
