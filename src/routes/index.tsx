@@ -187,6 +187,7 @@ function Index() {
           }}
           onAddFav={(e) => t.addFavorite(e as FoodEntry)}
           onRemoveFav={t.removeFavorite}
+          onUpdateFav={t.updateFavorite}
         />
 
 
@@ -441,9 +442,11 @@ function TimeEdit({
 function EntryEdit({
   entry,
   onSave,
+  triggerClassName,
 }: {
   entry: FoodEntry;
   onSave: (patch: Partial<Omit<FoodEntry, "id">>) => void;
+  triggerClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(entry.name);
@@ -470,7 +473,7 @@ function EntryEdit({
     >
       <DialogTrigger asChild>
         <button
-          className="text-muted-foreground hover:text-foreground shrink-0"
+          className={triggerClassName ?? "text-muted-foreground hover:text-foreground shrink-0"}
           aria-label="Edit entry"
         >
           <Pencil className="h-4 w-4" />
@@ -563,11 +566,13 @@ function QuickAdd({
   onAdd,
   onAddFav,
   onRemoveFav,
+  onUpdateFav,
 }: {
   favorites: FoodEntry[];
   onAdd: (e: Omit<FoodEntry, "id" | "timestamp"> & { timestamp?: number }) => void;
   onAddFav: (e: Omit<FoodEntry, "id" | "timestamp">) => void;
   onRemoveFav: (id: string) => void;
+  onUpdateFav: (id: string, patch: Partial<Omit<FoodEntry, "id">>) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -946,7 +951,10 @@ function QuickAdd({
         {favorites.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {favorites.map((f) => (
-              <div key={f.id} className="group relative">
+              <div
+                key={f.id}
+                className="flex items-center rounded-full border bg-background overflow-hidden"
+              >
                 <button
                   onClick={() => {
                     onAdd({
@@ -957,18 +965,31 @@ function QuickAdd({
                       fat: f.fat,
                     });
                   }}
-                  className="flex items-center gap-2 rounded-full border bg-background px-3 py-1.5 text-xs hover:bg-accent transition-colors"
+                  className="flex items-center gap-2 pl-3 pr-2 py-1.5 text-xs hover:bg-accent transition-colors"
                 >
                   <span className="font-medium">{f.name}</span>
                   <span className="text-muted-foreground tabular-nums">{f.calories}</span>
                 </button>
-                <button
-                  onClick={() => onRemoveFav(f.id)}
-                  className="absolute -top-1.5 -right-1.5 hidden group-hover:grid place-items-center h-4 w-4 rounded-full bg-foreground text-background text-[10px]"
-                  aria-label="Remove favorite"
-                >
-                  ×
-                </button>
+                <div className="flex items-center border-l">
+                  <EntryEdit
+                    entry={f}
+                    onSave={(patch) => {
+                      onUpdateFav(f.id, patch);
+                      toast.success("Saved meal updated");
+                    }}
+                    triggerClassName="px-2 py-1.5 text-muted-foreground hover:text-foreground hover:bg-accent"
+                  />
+                  <button
+                    onClick={() => {
+                      onRemoveFav(f.id);
+                      toast("Removed from saved meals");
+                    }}
+                    className="px-2 py-1.5 text-muted-foreground hover:text-destructive hover:bg-accent border-l"
+                    aria-label="Remove saved meal"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>

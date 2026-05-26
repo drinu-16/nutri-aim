@@ -62,6 +62,9 @@ export function useTracker() {
   const removeFavorite = (id: string) => {
     saveFavorites(loadFavorites().filter((f) => f.id !== id));
   };
+  const updateFavorite = (id: string, patch: Partial<Omit<FoodEntry, "id">>) => {
+    saveFavorites(loadFavorites().map((f) => (f.id === id ? { ...f, ...patch } : f)));
+  };
   const addWeight = (w: Omit<WeightEntry, "id" | "timestamp"> & { timestamp?: number }) => {
     const entry: WeightEntry = { ...w, id: crypto.randomUUID(), timestamp: w.timestamp ?? Date.now() };
     saveWeights([entry, ...loadWeights()]);
@@ -81,6 +84,7 @@ export function useTracker() {
     updateGoals,
     addFavorite,
     removeFavorite,
+    updateFavorite,
     addWeight,
     removeWeight,
     mounted,
