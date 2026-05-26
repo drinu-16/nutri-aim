@@ -381,6 +381,126 @@ function TimeEdit({
   );
 }
 
+function EntryEdit({
+  entry,
+  onSave,
+}: {
+  entry: FoodEntry;
+  onSave: (patch: Partial<Omit<FoodEntry, "id">>) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState(entry.name);
+  const [calories, setCalories] = useState(String(entry.calories));
+  const [protein, setProtein] = useState(String(entry.protein));
+  const [carbs, setCarbs] = useState(String(entry.carbs));
+  const [fat, setFat] = useState(String(entry.fat));
+
+  const reset = () => {
+    setName(entry.name);
+    setCalories(String(entry.calories));
+    setProtein(String(entry.protein));
+    setCarbs(String(entry.carbs));
+    setFat(String(entry.fat));
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o);
+        if (o) reset();
+      }}
+    >
+      <DialogTrigger asChild>
+        <button
+          className="text-muted-foreground hover:text-foreground shrink-0"
+          aria-label="Edit entry"
+        >
+          <Pencil className="h-4 w-4" />
+        </button>
+      </DialogTrigger>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Edit entry</DialogTitle>
+          <DialogDescription>Update name, calories, or macros.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
+          <div className="space-y-1">
+            <Label htmlFor="ee-name">Name</Label>
+            <Input id="ee-name" value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1">
+              <Label htmlFor="ee-cal">Calories</Label>
+              <Input
+                id="ee-cal"
+                type="number"
+                inputMode="numeric"
+                value={calories}
+                onChange={(e) => setCalories(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="ee-p">Protein (g)</Label>
+              <Input
+                id="ee-p"
+                type="number"
+                inputMode="numeric"
+                value={protein}
+                onChange={(e) => setProtein(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="ee-c">Carbs (g)</Label>
+              <Input
+                id="ee-c"
+                type="number"
+                inputMode="numeric"
+                value={carbs}
+                onChange={(e) => setCarbs(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="ee-f">Fat (g)</Label>
+              <Input
+                id="ee-f"
+                type="number"
+                inputMode="numeric"
+                value={fat}
+                onChange={(e) => setFat(e.target.value)}
+              />
+            </div>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setOpen(false)}>
+            Cancel
+          </Button>
+          <Button
+            onClick={() => {
+              const trimmed = name.trim();
+              if (!trimmed) {
+                toast.error("Name required");
+                return;
+              }
+              onSave({
+                name: trimmed,
+                calories: Number(calories) || 0,
+                protein: Number(protein) || 0,
+                carbs: Number(carbs) || 0,
+                fat: Number(fat) || 0,
+              });
+              setOpen(false);
+            }}
+          >
+            Save
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function QuickAdd({
   favorites,
   onAdd,
