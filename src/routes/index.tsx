@@ -564,11 +564,13 @@ function QuickAdd({
   onAdd,
   onAddFav,
   onRemoveFav,
+  onUpdateFav,
 }: {
   favorites: FoodEntry[];
   onAdd: (e: Omit<FoodEntry, "id" | "timestamp"> & { timestamp?: number }) => void;
   onAddFav: (e: Omit<FoodEntry, "id" | "timestamp">) => void;
   onRemoveFav: (id: string) => void;
+  onUpdateFav: (id: string, patch: Partial<Omit<FoodEntry, "id">>) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
