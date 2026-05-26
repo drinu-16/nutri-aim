@@ -13,7 +13,11 @@ import {
   Sparkles,
   Camera,
   Loader2,
+  Calendar as CalendarIcon,
 } from "lucide-react";
+import { format } from "date-fns";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   ResponsiveContainer,
   LineChart,
@@ -1044,25 +1048,42 @@ function WeightDialog({
   trigger,
 }: {
   latest?: WeightEntry;
-  onAdd: (w: Omit<WeightEntry, "id" | "timestamp">) => void;
+  onAdd: (w: Omit<WeightEntry, "id" | "timestamp"> & { timestamp?: number }) => void;
   trigger?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [weight, setWeight] = useState("");
   const [unit, setUnit] = useState<"kg" | "lb">(latest?.unit ?? "kg");
   const [note, setNote] = useState("");
+  const [date, setDate] = useState<Date>(() => new Date());
+  const [dateOpen, setDateOpen] = useState(false);
+
+  // Reset to today whenever the dialog opens
+  const handleOpenChange = (v: boolean) => {
+    if (v) setDate(new Date());
+    setOpen(v);
+  };
 
   const submit = () => {
     const n = Number(weight);
     if (!n || n <= 0) return;
-    onAdd({ weight: Math.round(n * 10) / 10, unit, note: note.trim() || undefined });
+    // Preserve the time-of-day on a chosen past date so ordering stays stable
+    const now = new Date();
+    const ts = new Date(date);
+    ts.setHours(now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds());
+    onAdd({
+      weight: Math.round(n * 10) / 10,
+      unit,
+      note: note.trim() || undefined,
+      timestamp: ts.getTime(),
+    });
     setWeight("");
     setNote("");
     setOpen(false);
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         {trigger ?? (
           <Button variant="ghost" size="icon" aria-label="Log weight">
@@ -1105,6 +1126,36 @@ function WeightDialog({
             </div>
           </div>
           <div className="grid gap-1.5">
+            <Label>Date</Label>
+            <Popover open={dateOpen} onOpenChange={setDateOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="justify-start text-left font-normal"
+                  type="button"
+                >
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {format(date, "PPP")}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="single"
+                  selected={date}
+                  onSelect={(d) => {
+                    if (d) {
+                      setDate(d);
+                      setDateOpen(false);
+                    }
+                  }}
+                  disabled={(d) => d > new Date()}
+                  initialFocus
+                  className="p-3 pointer-events-auto"
+                />
+              </PopoverContent>
+            </Popover>
+          </div>
+          <div className="grid gap-1.5">
             <Label className="text-xs">Note (optional)</Label>
             <Input
               value={note}
@@ -1121,6 +1172,7 @@ function WeightDialog({
     </Dialog>
   );
 }
+
 
 function HistoryPanel({
   entries,
