@@ -432,6 +432,7 @@ function QuickAdd({
     setFat("");
     setAmount("");
     setPreviewUrl(null);
+    setIngredients("");
     setOpen(false);
   };
 
