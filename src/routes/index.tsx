@@ -387,6 +387,43 @@ function QuickAdd({
     }
   };
 
+  const handlePlateImage = async (file: File) => {
+    setScanning(true);
+    setPlateItems([]);
+    try {
+      const dataUrl: string = await new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result as string);
+        r.onerror = reject;
+        r.readAsDataURL(file);
+      });
+      setPreviewUrl(dataUrl);
+      const res = await fetch("/api/analyze-plate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageBase64: dataUrl }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const data = await res.json();
+      if (data.name) setName(String(data.name).slice(0, 60));
+      if (data.calories != null) setCalories(String(Math.round(data.calories)));
+      if (data.protein != null) setProtein(String(Math.round(data.protein)));
+      if (data.carbs != null) setCarbs(String(Math.round(data.carbs)));
+      if (data.fat != null) setFat(String(Math.round(data.fat)));
+      if (Array.isArray(data.items)) setPlateItems(data.items);
+      const n = Array.isArray(data.items) ? data.items.length : 0;
+      toast.success("Plate analyzed", {
+        description: n ? `${n} item${n === 1 ? "" : "s"} detected` : undefined,
+      });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Failed to analyze";
+      toast.error("Couldn't analyze plate", { description: msg.slice(0, 140) });
+    } finally {
+      setScanning(false);
+    }
+  };
+
+
   const computeFromIngredients = async () => {
     if (!ingredients.trim()) return;
     setComputing(true);
