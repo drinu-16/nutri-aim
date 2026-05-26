@@ -76,6 +76,7 @@ export function useTracker() {
     favorites,
     weights,
     addEntry,
+    updateEntry,
     removeEntry,
     updateGoals,
     addFavorite,
