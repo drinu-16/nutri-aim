@@ -10,11 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiAnalyzeMealRouteImport } from './routes/api/analyze-meal'
 import { Route as ApiAnalyzeFoodRouteImport } from './routes/api/analyze-food'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAnalyzeMealRoute = ApiAnalyzeMealRouteImport.update({
+  id: '/api/analyze-meal',
+  path: '/api/analyze-meal',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAnalyzeFoodRoute = ApiAnalyzeFoodRouteImport.update({
@@ -26,27 +32,31 @@ const ApiAnalyzeFoodRoute = ApiAnalyzeFoodRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/analyze-food': typeof ApiAnalyzeFoodRoute
+  '/api/analyze-meal': typeof ApiAnalyzeMealRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/analyze-food': typeof ApiAnalyzeFoodRoute
+  '/api/analyze-meal': typeof ApiAnalyzeMealRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api/analyze-food': typeof ApiAnalyzeFoodRoute
+  '/api/analyze-meal': typeof ApiAnalyzeMealRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/analyze-food'
+  fullPaths: '/' | '/api/analyze-food' | '/api/analyze-meal'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/analyze-food'
-  id: '__root__' | '/' | '/api/analyze-food'
+  to: '/' | '/api/analyze-food' | '/api/analyze-meal'
+  id: '__root__' | '/' | '/api/analyze-food' | '/api/analyze-meal'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiAnalyzeFoodRoute: typeof ApiAnalyzeFoodRoute
+  ApiAnalyzeMealRoute: typeof ApiAnalyzeMealRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -56,6 +66,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/analyze-meal': {
+      id: '/api/analyze-meal'
+      path: '/api/analyze-meal'
+      fullPath: '/api/analyze-meal'
+      preLoaderRoute: typeof ApiAnalyzeMealRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/analyze-food': {
@@ -71,7 +88,18 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiAnalyzeFoodRoute: ApiAnalyzeFoodRoute,
+  ApiAnalyzeMealRoute: ApiAnalyzeMealRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
