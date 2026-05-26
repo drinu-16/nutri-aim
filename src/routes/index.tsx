@@ -1231,10 +1231,12 @@ function HistoryPanel({
   entries,
   goals,
   onRemove,
+  onUpdate,
 }: {
   entries: FoodEntry[];
   goals: Goals;
   onRemove: (id: string) => void;
+  onUpdate: (id: string, patch: Partial<Omit<FoodEntry, "id">>) => void;
 }) {
   const grouped = useMemo(() => {
     const map = new Map<string, FoodEntry[]>();
