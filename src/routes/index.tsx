@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   Plus,
   Trash2,
@@ -11,6 +11,8 @@ import {
   Apple,
   Scale,
   Sparkles,
+  Camera,
+  Loader2,
 } from "lucide-react";
 import {
   ResponsiveContainer,
