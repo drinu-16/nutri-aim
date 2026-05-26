@@ -1303,9 +1303,11 @@ function HistoryPanel({
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
                       <span className="tabular-nums">{e.calories}</span>
+                      <EntryEdit entry={e} onSave={(patch) => onUpdate(e.id, patch)} />
                       <button
                         onClick={() => onRemove(e.id)}
                         className="text-muted-foreground hover:text-destructive"
+                        aria-label="Remove"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
