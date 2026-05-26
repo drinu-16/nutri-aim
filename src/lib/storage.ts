@@ -5,7 +5,7 @@ export type FoodEntry = {
   protein: number;
   carbs: number;
   fat: number;
-  meal: "breakfast" | "lunch" | "dinner" | "snack";
+  meal?: "breakfast" | "lunch" | "dinner" | "snack";
   timestamp: number;
 };
 

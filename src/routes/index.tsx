@@ -66,7 +66,7 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const MEALS: FoodEntry["meal"][] = ["breakfast", "lunch", "dinner", "snack"];
+
 
 function Index() {
   const t = useTracker();
@@ -178,6 +178,7 @@ function Index() {
           onRemoveFav={t.removeFavorite}
         />
 
+
         <Tabs defaultValue="today">
           <TabsList>
             <TabsTrigger value="today">Today</TabsTrigger>
@@ -186,62 +187,61 @@ function Index() {
           </TabsList>
 
           <TabsContent value="today" className="space-y-3">
-            {MEALS.map((m) => {
-              const items = today.filter((e) => e.meal === m);
-              const cal = items.reduce((a, e) => a + e.calories, 0);
-              return (
-                <Card key={m}>
-                  <CardHeader className="pb-2 flex flex-row items-center justify-between">
-                    <CardTitle className="text-sm font-medium capitalize">{m}</CardTitle>
-                    <span className="text-sm tabular-nums text-muted-foreground">
-                      {Math.round(cal)} kcal
-                    </span>
-                  </CardHeader>
-                  <CardContent className="pt-0">
-                    {items.length === 0 ? (
-                      <p className="text-xs text-muted-foreground py-2">Nothing logged yet.</p>
-                    ) : (
-                      <ul className="divide-y">
-                        {items.map((e) => (
-                          <li
-                            key={e.id}
-                            className="flex items-center justify-between py-2 text-sm"
+            <Card>
+              <CardHeader className="pb-2 flex flex-row items-center justify-between">
+                <CardTitle className="text-sm font-medium">Today's log</CardTitle>
+                <span className="text-sm tabular-nums text-muted-foreground">
+                  {today.length} {today.length === 1 ? "item" : "items"}
+                </span>
+              </CardHeader>
+              <CardContent className="pt-0">
+                {today.length === 0 ? (
+                  <p className="text-xs text-muted-foreground py-2">Nothing logged yet.</p>
+                ) : (
+                  <ul className="divide-y">
+                    {[...today]
+                      .sort((a, b) => b.timestamp - a.timestamp)
+                      .map((e) => (
+                        <li
+                          key={e.id}
+                          className="flex items-center justify-between py-2 text-sm gap-3"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate font-medium">{e.name}</div>
+                            <div className="text-xs text-muted-foreground tabular-nums">
+                              P {e.protein}g · C {e.carbs}g · F {e.fat}g
+                            </div>
+                          </div>
+                          <TimeEdit
+                            timestamp={e.timestamp}
+                            onChange={(ts) => t.updateEntry(e.id, { timestamp: ts })}
+                          />
+                          <span className="tabular-nums shrink-0">{e.calories}</span>
+                          <button
+                            onClick={() => t.addFavorite(e)}
+                            className="text-muted-foreground hover:text-foreground shrink-0"
+                            aria-label="Save as favorite"
                           >
-                            <div className="min-w-0">
-                              <div className="truncate font-medium">{e.name}</div>
-                              <div className="text-xs text-muted-foreground tabular-nums">
-                                P {e.protein}g · C {e.carbs}g · F {e.fat}g
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-3 shrink-0">
-                              <span className="tabular-nums">{e.calories}</span>
-                              <button
-                                onClick={() => t.addFavorite(e)}
-                                className="text-muted-foreground hover:text-foreground"
-                                aria-label="Save as favorite"
-                              >
-                                <Star className="h-4 w-4" />
-                              </button>
-                              <button
-                                onClick={() => {
-                                  t.removeEntry(e.id);
-                                  toast("Removed");
-                                }}
-                                className="text-muted-foreground hover:text-destructive"
-                                aria-label="Remove"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </CardContent>
-                </Card>
-              );
-            })}
+                            <Star className="h-4 w-4" />
+                          </button>
+                          <button
+                            onClick={() => {
+                              t.removeEntry(e.id);
+                              toast("Removed");
+                            }}
+                            className="text-muted-foreground hover:text-destructive shrink-0"
+                            aria-label="Remove"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </li>
+                      ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
           </TabsContent>
+
 
           <TabsContent value="stats">
             <StatsPanel entries={t.entries} goals={t.goals} weights={t.weights} onRemoveWeight={t.removeWeight} />
@@ -323,6 +323,46 @@ function MacroRing({
   );
 }
 
+function TimeEdit({
+  timestamp,
+  onChange,
+}: {
+  timestamp: number;
+  onChange: (ts: number) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const d = new Date(timestamp);
+  const value = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  const label = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          className="text-xs tabular-nums text-muted-foreground hover:text-foreground rounded px-1.5 py-0.5 hover:bg-accent shrink-0"
+          aria-label="Edit time"
+        >
+          {label}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-auto p-2" align="end">
+        <Input
+          type="time"
+          defaultValue={value}
+          onChange={(e) => {
+            const [hh, mm] = e.target.value.split(":").map((v) => Number(v));
+            if (isNaN(hh) || isNaN(mm)) return;
+            const next = new Date(timestamp);
+            next.setHours(hh, mm, 0, 0);
+            onChange(next.getTime());
+          }}
+          onBlur={() => setOpen(false)}
+          autoFocus
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 function QuickAdd({
   favorites,
   onAdd,
@@ -330,7 +370,7 @@ function QuickAdd({
   onRemoveFav,
 }: {
   favorites: FoodEntry[];
-  onAdd: (e: Omit<FoodEntry, "id" | "timestamp">) => void;
+  onAdd: (e: Omit<FoodEntry, "id" | "timestamp"> & { timestamp?: number }) => void;
   onAddFav: (e: Omit<FoodEntry, "id" | "timestamp">) => void;
   onRemoveFav: (id: string) => void;
 }) {
@@ -350,12 +390,9 @@ function QuickAdd({
   >([]);
   const [ingredients, setIngredients] = useState("");
   const [computing, setComputing] = useState(false);
-  const [meal, setMeal] = useState<FoodEntry["meal"]>(() => {
-    const h = new Date().getHours();
-    if (h < 11) return "breakfast";
-    if (h < 15) return "lunch";
-    if (h < 21) return "dinner";
-    return "snack";
+  const [time, setTime] = useState(() => {
+    const d = new Date();
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
   });
 
   const handleImage = async (file: File) => {
@@ -460,13 +497,16 @@ function QuickAdd({
 
   const submit = (saveFav?: boolean) => {
     if (!name.trim() || !calories) return;
+    const [hh, mm] = time.split(":").map((v) => Number(v));
+    const ts = new Date();
+    if (!isNaN(hh) && !isNaN(mm)) ts.setHours(hh, mm, 0, 0);
     const entry = {
       name: name.trim().slice(0, 60),
       calories: Math.max(0, Math.round(Number(calories) || 0)),
       protein: Math.max(0, Math.round(Number(protein) || 0)),
       carbs: Math.max(0, Math.round(Number(carbs) || 0)),
       fat: Math.max(0, Math.round(Number(fat) || 0)),
-      meal,
+      timestamp: ts.getTime(),
     };
     onAdd(entry);
     if (saveFav) onAddFav(entry);
@@ -479,8 +519,11 @@ function QuickAdd({
     setPreviewUrl(null);
     setPlateItems([]);
     setIngredients("");
+    const d = new Date();
+    setTime(`${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`);
     setOpen(false);
   };
+
 
   return (
     <Card>
@@ -657,19 +700,12 @@ function QuickAdd({
                     />
                   </div>
                   <div className="grid gap-1.5">
-                    <Label>Meal</Label>
-                    <Select value={meal} onValueChange={(v) => setMeal(v as FoodEntry["meal"])}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {MEALS.map((m) => (
-                          <SelectItem key={m} value={m} className="capitalize">
-                            {m}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Label>Time</Label>
+                    <Input
+                      type="time"
+                      value={time}
+                      onChange={(e) => setTime(e.target.value)}
+                    />
                   </div>
                 </div>
                 <div className="grid grid-cols-3 gap-3">
@@ -724,7 +760,6 @@ function QuickAdd({
                       protein: f.protein,
                       carbs: f.carbs,
                       fat: f.fat,
-                      meal,
                     });
                   }}
                   className="flex items-center gap-2 rounded-full border bg-background px-3 py-1.5 text-xs hover:bg-accent transition-colors"
@@ -1238,8 +1273,11 @@ function HistoryPanel({
                     <div className="min-w-0">
                       <div className="truncate">
                         <span className="font-medium">{e.name}</span>
-                        <span className="text-xs text-muted-foreground capitalize ml-2">
-                          {e.meal}
+                        <span className="text-xs text-muted-foreground tabular-nums ml-2">
+                          {new Date(e.timestamp).toLocaleTimeString(undefined, {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
                         </span>
                       </div>
                     </div>
