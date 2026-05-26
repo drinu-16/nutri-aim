@@ -53,6 +53,7 @@ import {
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Toaster } from "@/components/ui/sonner";
 import { toast } from "sonner";
+import { Textarea } from "@/components/ui/textarea";
 
 import { useTracker } from "@/hooks/use-tracker";
 import { dayKey, isSameDay, recommendedMacros, type FoodEntry, type Goals, type WeightEntry } from "@/lib/storage";
@@ -339,6 +340,8 @@ function QuickAdd({
   const [scanning, setScanning] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [ingredients, setIngredients] = useState("");
+  const [computing, setComputing] = useState(false);
   const [meal, setMeal] = useState<FoodEntry["meal"]>(() => {
     const h = new Date().getHours();
     if (h < 11) return "breakfast";
@@ -380,6 +383,35 @@ function QuickAdd({
     }
   };
 
+  const computeFromIngredients = async () => {
+    if (!ingredients.trim()) return;
+    setComputing(true);
+    try {
+      const res = await fetch("/api/analyze-meal", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ingredients, name: name.trim() || undefined }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const data = await res.json();
+      if (data.name) setName(String(data.name).slice(0, 60));
+      if (data.calories != null) setCalories(String(Math.round(data.calories)));
+      if (data.protein != null) setProtein(String(Math.round(data.protein)));
+      if (data.carbs != null) setCarbs(String(Math.round(data.carbs)));
+      if (data.fat != null) setFat(String(Math.round(data.fat)));
+      const items = Array.isArray(data.breakdown) ? data.breakdown.length : 0;
+      toast.success("Meal calculated", {
+        description: items ? `${items} ingredient${items === 1 ? "" : "s"}` : undefined,
+      });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Failed to compute";
+      toast.error("Couldn't calculate meal", { description: msg.slice(0, 140) });
+    } finally {
+      setComputing(false);
+    }
+  };
+
+
 
   const submit = (saveFav?: boolean) => {
     if (!name.trim() || !calories) return;
@@ -400,6 +432,7 @@ function QuickAdd({
     setFat("");
     setAmount("");
     setPreviewUrl(null);
+    setIngredients("");
     setOpen(false);
   };
 
@@ -477,6 +510,38 @@ function QuickAdd({
                     )}
                   </div>
                 </div>
+
+                {/* Build from ingredients */}
+                <div className="rounded-md border border-dashed p-3 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-primary" />
+                    <span className="text-sm font-medium">Build from ingredients</span>
+                  </div>
+                  <Textarea
+                    value={ingredients}
+                    onChange={(e) => setIngredients(e.target.value)}
+                    placeholder={"One per line, with amounts when possible:\n2 eggs\n100g spinach\n1 tbsp olive oil"}
+                    rows={4}
+                    maxLength={1000}
+                  />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="gap-1.5"
+                    disabled={computing || !ingredients.trim()}
+                    onClick={computeFromIngredients}
+                  >
+                    {computing ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Sparkles className="h-4 w-4" />
+                    )}
+                    {computing ? "Calculating…" : "Calculate calories"}
+                  </Button>
+                </div>
+
+
 
 
                 <div className="grid gap-1.5">
