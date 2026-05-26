@@ -266,7 +266,7 @@ function Index() {
           </TabsContent>
 
           <TabsContent value="history">
-            <HistoryPanel entries={t.entries} goals={t.goals} onRemove={t.removeEntry} />
+            <HistoryPanel entries={t.entries} goals={t.goals} onRemove={t.removeEntry} onUpdate={t.updateEntry} />
           </TabsContent>
         </Tabs>
       </main>
