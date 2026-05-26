@@ -178,6 +178,7 @@ function Index() {
           onRemoveFav={t.removeFavorite}
         />
 
+
         <Tabs defaultValue="today">
           <TabsList>
             <TabsTrigger value="today">Today</TabsTrigger>
