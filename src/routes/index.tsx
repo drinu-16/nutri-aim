@@ -335,6 +335,10 @@ function QuickAdd({
   const [protein, setProtein] = useState("");
   const [carbs, setCarbs] = useState("");
   const [fat, setFat] = useState("");
+  const [amount, setAmount] = useState("");
+  const [scanning, setScanning] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [meal, setMeal] = useState<FoodEntry["meal"]>(() => {
     const h = new Date().getHours();
     if (h < 11) return "breakfast";
@@ -342,6 +346,40 @@ function QuickAdd({
     if (h < 21) return "dinner";
     return "snack";
   });
+
+  const handleImage = async (file: File) => {
+    setScanning(true);
+    try {
+      const dataUrl: string = await new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result as string);
+        r.onerror = reject;
+        r.readAsDataURL(file);
+      });
+      setPreviewUrl(dataUrl);
+      const res = await fetch("/api/analyze-food", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageBase64: dataUrl, amount }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const data = await res.json();
+      if (data.name) setName(String(data.name).slice(0, 60));
+      if (data.calories != null) setCalories(String(Math.round(data.calories)));
+      if (data.protein != null) setProtein(String(Math.round(data.protein)));
+      if (data.carbs != null) setCarbs(String(Math.round(data.carbs)));
+      if (data.fat != null) setFat(String(Math.round(data.fat)));
+      toast.success("Food identified", {
+        description: data.assumedAmount ? `Assumed: ${data.assumedAmount}` : undefined,
+      });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Failed to analyze";
+      toast.error("Couldn't scan food", { description: msg.slice(0, 140) });
+    } finally {
+      setScanning(false);
+    }
+  };
+
 
   const submit = (saveFav?: boolean) => {
     if (!name.trim() || !calories) return;
