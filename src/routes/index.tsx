@@ -323,6 +323,46 @@ function MacroRing({
   );
 }
 
+function TimeEdit({
+  timestamp,
+  onChange,
+}: {
+  timestamp: number;
+  onChange: (ts: number) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const d = new Date(timestamp);
+  const value = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  const label = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          className="text-xs tabular-nums text-muted-foreground hover:text-foreground rounded px-1.5 py-0.5 hover:bg-accent shrink-0"
+          aria-label="Edit time"
+        >
+          {label}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-auto p-2" align="end">
+        <Input
+          type="time"
+          defaultValue={value}
+          onChange={(e) => {
+            const [hh, mm] = e.target.value.split(":").map((v) => Number(v));
+            if (isNaN(hh) || isNaN(mm)) return;
+            const next = new Date(timestamp);
+            next.setHours(hh, mm, 0, 0);
+            onChange(next.getTime());
+          }}
+          onBlur={() => setOpen(false)}
+          autoFocus
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 function QuickAdd({
   favorites,
   onAdd,
