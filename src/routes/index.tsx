@@ -286,11 +286,14 @@ function MacroBar({
   unit: string;
 }) {
   const pct = Math.min(100, (value / goal) * 100);
+  const over = value > goal;
   return (
     <div className="space-y-1">
       <div className="flex justify-between text-xs">
-        <span className="text-muted-foreground">{label}</span>
-        <span className="tabular-nums">
+        <span className={over ? "text-destructive font-medium" : "text-muted-foreground"}>
+          {label}
+        </span>
+        <span className={`tabular-nums ${over ? "text-destructive font-medium" : ""}`}>
           {Math.round(value)}/{goal}
           {unit}
         </span>
@@ -307,36 +310,90 @@ function MacroRing({
   totals: { protein: number; carbs: number; fat: number };
   goals: Goals;
 }) {
-  const data = [
-    { name: "Protein", value: Math.max(0.01, totals.protein * 4), color: "var(--chart-1)" },
-    { name: "Carbs", value: Math.max(0.01, totals.carbs * 4), color: "var(--chart-2)" },
-    { name: "Fat", value: Math.max(0.01, totals.fat * 9), color: "var(--chart-4)" },
+  const macros = [
+    {
+      name: "Protein",
+      grams: totals.protein,
+      goal: goals.protein,
+      kcal: totals.protein * 4,
+      color: "var(--chart-1)",
+    },
+    {
+      name: "Carbs",
+      grams: totals.carbs,
+      goal: goals.carbs,
+      kcal: totals.carbs * 4,
+      color: "var(--chart-2)",
+    },
+    {
+      name: "Fat",
+      grams: totals.fat,
+      goal: goals.fat,
+      kcal: totals.fat * 9,
+      color: "var(--chart-4)",
+    },
   ];
-  const sum = totals.protein * 4 + totals.carbs * 4 + totals.fat * 9;
+  const sum = macros.reduce((a, m) => a + m.kcal, 0);
+  const data = macros.map((m) => ({ ...m, value: Math.max(0.01, m.kcal) }));
+
   return (
-    <div className="relative h-[140px]">
-      <ResponsiveContainer width="100%" height="100%">
-        <PieChart>
-          <Pie
-            data={data}
-            innerRadius={45}
-            outerRadius={65}
-            paddingAngle={2}
-            dataKey="value"
-            stroke="none"
-          >
-            {data.map((d, i) => (
-              <Cell key={i} fill={d.color} />
-            ))}
-          </Pie>
-        </PieChart>
-      </ResponsiveContainer>
-      <div className="absolute inset-0 grid place-items-center pointer-events-none">
-        <div className="text-center">
-          <div className="text-xs text-muted-foreground">Macro kcal</div>
-          <div className="text-lg font-medium tabular-nums">{Math.round(sum)}</div>
+    <div className="space-y-3">
+      <div className="relative h-[120px]">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={data}
+              innerRadius={38}
+              outerRadius={56}
+              paddingAngle={2}
+              dataKey="value"
+              stroke="none"
+            >
+              {data.map((d, i) => (
+                <Cell key={i} fill={d.color} />
+              ))}
+            </Pie>
+          </PieChart>
+        </ResponsiveContainer>
+        <div className="absolute inset-0 grid place-items-center pointer-events-none">
+          <div className="text-center">
+            <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
+              Macro kcal
+            </div>
+            <div className="text-base font-medium tabular-nums">{Math.round(sum)}</div>
+          </div>
         </div>
       </div>
+      <ul className="space-y-1.5 text-xs">
+        {macros.map((m) => {
+          const pct = m.goal > 0 ? Math.round((m.grams / m.goal) * 100) : 0;
+          const over = m.grams > m.goal;
+          return (
+            <li key={m.name} className="flex items-center gap-2">
+              <span
+                className="h-2 w-2 rounded-full shrink-0"
+                style={{ background: m.color }}
+                aria-hidden
+              />
+              <span className={over ? "text-destructive font-medium" : "text-muted-foreground"}>
+                {m.name}
+              </span>
+              <span
+                className={`ml-auto tabular-nums ${over ? "text-destructive font-medium" : ""}`}
+              >
+                {Math.round(m.grams)}/{m.goal}g
+              </span>
+              <span
+                className={`tabular-nums w-10 text-right ${
+                  over ? "text-destructive font-medium" : "text-muted-foreground"
+                }`}
+              >
+                {pct}%
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
