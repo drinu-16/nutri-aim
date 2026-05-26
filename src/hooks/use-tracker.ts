@@ -47,6 +47,9 @@ export function useTracker() {
     };
     saveEntries([entry, ...loadEntries()]);
   };
+  const updateEntry = (id: string, patch: Partial<Omit<FoodEntry, "id">>) => {
+    saveEntries(loadEntries().map((e) => (e.id === id ? { ...e, ...patch } : e)));
+  };
   const removeEntry = (id: string) => {
     saveEntries(loadEntries().filter((e) => e.id !== id));
   };
