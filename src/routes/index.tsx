@@ -398,6 +398,8 @@ function QuickAdd({
     setProtein("");
     setCarbs("");
     setFat("");
+    setAmount("");
+    setPreviewUrl(null);
     setOpen(false);
   };
 
@@ -407,7 +409,7 @@ function QuickAdd({
         <div className="flex items-center justify-between">
           <div>
             <div className="text-sm font-medium">Quick log</div>
-            <div className="text-xs text-muted-foreground">Tap a favorite or add new</div>
+            <div className="text-xs text-muted-foreground">Scan, tap a favorite, or add new</div>
           </div>
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
@@ -418,9 +420,65 @@ function QuickAdd({
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>Log food</DialogTitle>
-                <DialogDescription>Enter what you ate. Macros are optional.</DialogDescription>
+                <DialogDescription>
+                  Scan with your camera or enter manually. Macros are optional.
+                </DialogDescription>
               </DialogHeader>
               <div className="grid gap-3">
+                {/* AI scan */}
+                <div className="rounded-md border border-dashed p-3 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-primary" />
+                    <span className="text-sm font-medium">Scan with AI</span>
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label className="text-xs">Estimated amount (optional)</Label>
+                    <Input
+                      value={amount}
+                      onChange={(e) => setAmount(e.target.value)}
+                      placeholder='e.g. "150g", "1 cup", "medium"'
+                      maxLength={40}
+                    />
+                  </div>
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleImage(f);
+                      e.target.value = "";
+                    }}
+                  />
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      className="gap-1.5"
+                      disabled={scanning}
+                      onClick={() => fileRef.current?.click()}
+                    >
+                      {scanning ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Camera className="h-4 w-4" />
+                      )}
+                      {scanning ? "Analyzing…" : previewUrl ? "Scan another" : "Take / upload photo"}
+                    </Button>
+                    {previewUrl && (
+                      <img
+                        src={previewUrl}
+                        alt="Scanned food"
+                        className="h-12 w-12 rounded object-cover border"
+                      />
+                    )}
+                  </div>
+                </div>
+
+
                 <div className="grid gap-1.5">
                   <Label>Name</Label>
                   <Input
