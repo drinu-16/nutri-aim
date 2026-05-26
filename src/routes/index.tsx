@@ -14,6 +14,7 @@ import {
   Camera,
   Loader2,
   Calendar as CalendarIcon,
+  Pencil,
 } from "lucide-react";
 import { format } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
