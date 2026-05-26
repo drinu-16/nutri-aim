@@ -187,62 +187,61 @@ function Index() {
           </TabsList>
 
           <TabsContent value="today" className="space-y-3">
-            {MEALS.map((m) => {
-              const items = today.filter((e) => e.meal === m);
-              const cal = items.reduce((a, e) => a + e.calories, 0);
-              return (
-                <Card key={m}>
-                  <CardHeader className="pb-2 flex flex-row items-center justify-between">
-                    <CardTitle className="text-sm font-medium capitalize">{m}</CardTitle>
-                    <span className="text-sm tabular-nums text-muted-foreground">
-                      {Math.round(cal)} kcal
-                    </span>
-                  </CardHeader>
-                  <CardContent className="pt-0">
-                    {items.length === 0 ? (
-                      <p className="text-xs text-muted-foreground py-2">Nothing logged yet.</p>
-                    ) : (
-                      <ul className="divide-y">
-                        {items.map((e) => (
-                          <li
-                            key={e.id}
-                            className="flex items-center justify-between py-2 text-sm"
+            <Card>
+              <CardHeader className="pb-2 flex flex-row items-center justify-between">
+                <CardTitle className="text-sm font-medium">Today's log</CardTitle>
+                <span className="text-sm tabular-nums text-muted-foreground">
+                  {today.length} {today.length === 1 ? "item" : "items"}
+                </span>
+              </CardHeader>
+              <CardContent className="pt-0">
+                {today.length === 0 ? (
+                  <p className="text-xs text-muted-foreground py-2">Nothing logged yet.</p>
+                ) : (
+                  <ul className="divide-y">
+                    {[...today]
+                      .sort((a, b) => b.timestamp - a.timestamp)
+                      .map((e) => (
+                        <li
+                          key={e.id}
+                          className="flex items-center justify-between py-2 text-sm gap-3"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate font-medium">{e.name}</div>
+                            <div className="text-xs text-muted-foreground tabular-nums">
+                              P {e.protein}g · C {e.carbs}g · F {e.fat}g
+                            </div>
+                          </div>
+                          <TimeEdit
+                            timestamp={e.timestamp}
+                            onChange={(ts) => t.updateEntry(e.id, { timestamp: ts })}
+                          />
+                          <span className="tabular-nums shrink-0">{e.calories}</span>
+                          <button
+                            onClick={() => t.addFavorite(e)}
+                            className="text-muted-foreground hover:text-foreground shrink-0"
+                            aria-label="Save as favorite"
                           >
-                            <div className="min-w-0">
-                              <div className="truncate font-medium">{e.name}</div>
-                              <div className="text-xs text-muted-foreground tabular-nums">
-                                P {e.protein}g · C {e.carbs}g · F {e.fat}g
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-3 shrink-0">
-                              <span className="tabular-nums">{e.calories}</span>
-                              <button
-                                onClick={() => t.addFavorite(e)}
-                                className="text-muted-foreground hover:text-foreground"
-                                aria-label="Save as favorite"
-                              >
-                                <Star className="h-4 w-4" />
-                              </button>
-                              <button
-                                onClick={() => {
-                                  t.removeEntry(e.id);
-                                  toast("Removed");
-                                }}
-                                className="text-muted-foreground hover:text-destructive"
-                                aria-label="Remove"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </CardContent>
-                </Card>
-              );
-            })}
+                            <Star className="h-4 w-4" />
+                          </button>
+                          <button
+                            onClick={() => {
+                              t.removeEntry(e.id);
+                              toast("Removed");
+                            }}
+                            className="text-muted-foreground hover:text-destructive shrink-0"
+                            aria-label="Remove"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </li>
+                      ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
           </TabsContent>
+
 
           <TabsContent value="stats">
             <StatsPanel entries={t.entries} goals={t.goals} weights={t.weights} onRemoveWeight={t.removeWeight} />
