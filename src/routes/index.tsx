@@ -53,6 +53,7 @@ import {
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Toaster } from "@/components/ui/sonner";
 import { toast } from "sonner";
+import { Textarea } from "@/components/ui/textarea";
 
 import { useTracker } from "@/hooks/use-tracker";
 import { dayKey, isSameDay, recommendedMacros, type FoodEntry, type Goals, type WeightEntry } from "@/lib/storage";
