@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Plus,
   Trash2,
@@ -267,8 +267,18 @@ function Index() {
           </TabsContent>
 
           <TabsContent value="history">
-            <HistoryPanel entries={t.entries} goals={t.goals} onRemove={t.removeEntry} onUpdate={t.updateEntry} />
+            <HistoryPanel
+              entries={t.entries}
+              goals={t.goals}
+              onRemove={t.removeEntry}
+              onUpdate={t.updateEntry}
+              onAdd={(e) => {
+                t.addEntry(e);
+                toast.success(`Added ${e.name}`);
+              }}
+            />
           </TabsContent>
+
         </Tabs>
       </main>
     </div>
@@ -454,6 +464,12 @@ function EntryEdit({
   const [protein, setProtein] = useState(String(entry.protein));
   const [carbs, setCarbs] = useState(String(entry.carbs));
   const [fat, setFat] = useState(String(entry.fat));
+  const toLocal = (ts: number) => {
+    const d = new Date(ts);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+  const [when, setWhen] = useState(toLocal(entry.timestamp));
 
   const reset = () => {
     setName(entry.name);
@@ -461,6 +477,7 @@ function EntryEdit({
     setProtein(String(entry.protein));
     setCarbs(String(entry.carbs));
     setFat(String(entry.fat));
+    setWhen(toLocal(entry.timestamp));
   };
 
   return (
@@ -482,12 +499,21 @@ function EntryEdit({
       <DialogContent className="max-w-sm">
         <DialogHeader>
           <DialogTitle>Edit entry</DialogTitle>
-          <DialogDescription>Update name, calories, or macros.</DialogDescription>
+          <DialogDescription>Update name, time, calories, or macros.</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
             <Label htmlFor="ee-name">Name</Label>
             <Input id="ee-name" value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="ee-when">When</Label>
+            <Input
+              id="ee-when"
+              type="datetime-local"
+              value={when}
+              onChange={(e) => setWhen(e.target.value)}
+            />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
@@ -543,12 +569,14 @@ function EntryEdit({
                 toast.error("Name required");
                 return;
               }
+              const ts = when ? new Date(when).getTime() : entry.timestamp;
               onSave({
                 name: trimmed,
                 calories: Number(calories) || 0,
                 protein: Number(protein) || 0,
                 carbs: Number(carbs) || 0,
                 fat: Number(fat) || 0,
+                timestamp: isNaN(ts) ? entry.timestamp : ts,
               });
               setOpen(false);
             }}
@@ -560,6 +588,7 @@ function EntryEdit({
     </Dialog>
   );
 }
+
 
 function QuickAdd({
   favorites,
@@ -1425,16 +1454,112 @@ function WeightDialog({
 }
 
 
+function AddEntryDialog({
+  defaultTimestamp,
+  trigger,
+  onAdd,
+}: {
+  defaultTimestamp: number;
+  trigger: ReactNode;
+  onAdd: (e: Omit<FoodEntry, "id" | "timestamp"> & { timestamp?: number }) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [calories, setCalories] = useState("");
+  const [protein, setProtein] = useState("");
+  const [carbs, setCarbs] = useState("");
+  const [fat, setFat] = useState("");
+  const reset = () => {
+    setName("");
+    setCalories("");
+    setProtein("");
+    setCarbs("");
+    setFat("");
+  };
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o);
+        if (o) reset();
+      }}
+    >
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Add entry</DialogTitle>
+          <DialogDescription>
+            {new Date(defaultTimestamp).toLocaleDateString(undefined, {
+              weekday: "short",
+              month: "short",
+              day: "numeric",
+            })}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
+          <div className="space-y-1">
+            <Label>Name</Label>
+            <Input value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1">
+              <Label>Calories</Label>
+              <Input type="number" inputMode="numeric" value={calories} onChange={(e) => setCalories(e.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <Label>Protein (g)</Label>
+              <Input type="number" inputMode="numeric" value={protein} onChange={(e) => setProtein(e.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <Label>Carbs (g)</Label>
+              <Input type="number" inputMode="numeric" value={carbs} onChange={(e) => setCarbs(e.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <Label>Fat (g)</Label>
+              <Input type="number" inputMode="numeric" value={fat} onChange={(e) => setFat(e.target.value)} />
+            </div>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+          <Button
+            onClick={() => {
+              const trimmed = name.trim();
+              if (!trimmed) {
+                toast.error("Name required");
+                return;
+              }
+              onAdd({
+                name: trimmed,
+                calories: Number(calories) || 0,
+                protein: Number(protein) || 0,
+                carbs: Number(carbs) || 0,
+                fat: Number(fat) || 0,
+                timestamp: defaultTimestamp,
+              });
+              setOpen(false);
+            }}
+          >
+            Add
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function HistoryPanel({
   entries,
   goals,
   onRemove,
   onUpdate,
+  onAdd,
 }: {
   entries: FoodEntry[];
   goals: Goals;
   onRemove: (id: string) => void;
   onUpdate: (id: string, patch: Partial<Omit<FoodEntry, "id">>) => void;
+  onAdd: (e: Omit<FoodEntry, "id" | "timestamp"> & { timestamp?: number }) => void;
 }) {
   const grouped = useMemo(() => {
     const map = new Map<string, FoodEntry[]>();
@@ -1446,80 +1571,139 @@ function HistoryPanel({
     return Array.from(map.entries()).sort((a, b) => (a[0] < b[0] ? 1 : -1));
   }, [entries]);
 
-  if (grouped.length === 0) {
-    return (
-      <Card>
-        <CardContent className="py-10 text-center text-sm text-muted-foreground">
-          No entries yet. Log your first meal to get started.
-        </CardContent>
-      </Card>
-    );
-  }
+  const addForDate = (dateStr: string) => {
+    // Anchor at noon local to avoid TZ rollover
+    const [y, m, d] = dateStr.split("-").map(Number);
+    return new Date(y, m - 1, d, 12, 0, 0, 0).getTime();
+  };
 
   return (
     <div className="space-y-3">
-      {grouped.map(([k, items]) => {
-        const total = items.reduce((a, e) => a + e.calories, 0);
-        const d = new Date(items[0].timestamp);
-        const diff = total - goals.calories;
-        return (
-          <Card key={k}>
-            <CardHeader className="pb-2 flex flex-row items-center justify-between">
-              <CardTitle className="text-sm font-medium">
-                {d.toLocaleDateString(undefined, {
-                  weekday: "short",
-                  month: "short",
-                  day: "numeric",
-                })}
-              </CardTitle>
-              <div className="text-sm tabular-nums">
-                {Math.round(total)} kcal{" "}
-                <span
-                  className={
-                    diff > 0 ? "text-destructive text-xs" : "text-muted-foreground text-xs"
-                  }
-                >
-                  ({diff > 0 ? "+" : ""}
-                  {diff})
-                </span>
-              </div>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <ul className="divide-y">
-                {items.map((e) => (
-                  <li key={e.id} className="flex items-center justify-between py-2 text-sm">
-                    <div className="min-w-0">
-                      <div className="truncate">
-                        <span className="font-medium">{e.name}</span>
-                        <span className="text-xs text-muted-foreground tabular-nums ml-2">
+      <Card>
+        <CardContent className="flex items-center justify-between py-3">
+          <div className="text-sm text-muted-foreground">Log a meal for a previous day</div>
+          <AddEntryForPastDay onAdd={onAdd} />
+        </CardContent>
+      </Card>
+
+      {grouped.length === 0 ? (
+        <Card>
+          <CardContent className="py-10 text-center text-sm text-muted-foreground">
+            No entries yet. Log your first meal to get started.
+          </CardContent>
+        </Card>
+      ) : (
+        grouped.map(([k, items]) => {
+          const total = items.reduce((a, e) => a + e.calories, 0);
+          const d = new Date(items[0].timestamp);
+          const diff = total - goals.calories;
+          return (
+            <Card key={k}>
+              <CardHeader className="pb-2 flex flex-row items-center justify-between">
+                <CardTitle className="text-sm font-medium">
+                  {d.toLocaleDateString(undefined, {
+                    weekday: "short",
+                    month: "short",
+                    day: "numeric",
+                  })}
+                </CardTitle>
+                <div className="flex items-center gap-3">
+                  <div className="text-sm tabular-nums">
+                    {Math.round(total)} kcal{" "}
+                    <span
+                      className={
+                        diff > 0 ? "text-destructive text-xs" : "text-muted-foreground text-xs"
+                      }
+                    >
+                      ({diff > 0 ? "+" : ""}
+                      {diff})
+                    </span>
+                  </div>
+                  <AddEntryDialog
+                    defaultTimestamp={addForDate(k)}
+                    onAdd={onAdd}
+                    trigger={
+                      <Button size="sm" variant="outline" className="h-7 gap-1">
+                        <Plus className="h-3.5 w-3.5" /> Add
+                      </Button>
+                    }
+                  />
+                </div>
+              </CardHeader>
+              <CardContent className="pt-0">
+                <ul className="divide-y">
+                  {items.map((e) => (
+                    <li key={e.id} className="flex items-center justify-between py-2 text-sm">
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-medium">{e.name}</div>
+                        <div className="text-xs text-muted-foreground tabular-nums">
+                          P {e.protein}g · C {e.carbs}g · F {e.fat}g
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3 shrink-0">
+                        <span className="text-xs text-muted-foreground tabular-nums">
                           {new Date(e.timestamp).toLocaleTimeString(undefined, {
                             hour: "2-digit",
                             minute: "2-digit",
                           })}
                         </span>
+                        <span className="tabular-nums">{e.calories}</span>
+                        <EntryEdit entry={e} onSave={(patch) => onUpdate(e.id, patch)} />
+                        <button
+                          onClick={() => onRemove(e.id)}
+                          className="text-muted-foreground hover:text-destructive"
+                          aria-label="Remove"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
                       </div>
-                    </div>
-                    <div className="flex items-center gap-3 shrink-0">
-                      <span className="tabular-nums">{e.calories}</span>
-                      <EntryEdit entry={e} onSave={(patch) => onUpdate(e.id, patch)} />
-                      <button
-                        onClick={() => onRemove(e.id)}
-                        className="text-muted-foreground hover:text-destructive"
-                        aria-label="Remove"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
-        );
-      })}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          );
+        })
+      )}
     </div>
   );
 }
+
+function AddEntryForPastDay({
+  onAdd,
+}: {
+  onAdd: (e: Omit<FoodEntry, "id" | "timestamp"> & { timestamp?: number }) => void;
+}) {
+  const today = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const todayStr = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+  const [date, setDate] = useState(todayStr);
+  const ts = (() => {
+    const [y, m, d] = date.split("-").map(Number);
+    return new Date(y, (m || 1) - 1, d || 1, 12, 0, 0, 0).getTime();
+  })();
+  return (
+    <div className="flex items-center gap-2">
+      <Input
+        type="date"
+        value={date}
+        max={todayStr}
+        onChange={(e) => setDate(e.target.value)}
+        className="h-9 w-[150px]"
+      />
+      <AddEntryDialog
+        defaultTimestamp={ts}
+        onAdd={onAdd}
+        trigger={
+          <Button size="sm" className="gap-1">
+            <Plus className="h-4 w-4" /> Add
+          </Button>
+        }
+      />
+    </div>
+  );
+}
+
 
 function SettingsDialog({ goals, onSave }: { goals: Goals; onSave: (g: Goals) => void }) {
   const [open, setOpen] = useState(false);
