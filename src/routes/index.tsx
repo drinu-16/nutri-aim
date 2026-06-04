@@ -236,13 +236,14 @@ function Index() {
                               toast.success("Updated");
                             }}
                           />
-                          <button
-                            onClick={() => t.addFavorite(e)}
-                            className="text-muted-foreground hover:text-foreground shrink-0"
-                            aria-label="Save as favorite"
-                          >
-                            <Star className="h-4 w-4" />
-                          </button>
+                          <FavoriteButton
+                            entry={e}
+                            favorites={t.favorites}
+                            onAdd={() => {
+                              t.addFavorite(e);
+                              toast.success("Saved to favourites", { description: e.name });
+                            }}
+                          />
                           <button
                             onClick={() => {
                               t.removeEntry(e.id);
@@ -270,8 +271,13 @@ function Index() {
             <HistoryPanel
               entries={t.entries}
               goals={t.goals}
+              favorites={t.favorites}
               onRemove={t.removeEntry}
               onUpdate={t.updateEntry}
+              onFavorite={(e) => {
+                t.addFavorite(e);
+                toast.success("Saved to favourites", { description: e.name });
+              }}
               onAdd={(e) => {
                 t.addEntry(e);
                 toast.success(`Added ${e.name}`);
@@ -406,6 +412,38 @@ function MacroRing({
         })}
       </ul>
     </div>
+  );
+}
+
+function FavoriteButton({
+  entry,
+  favorites,
+  onAdd,
+}: {
+  entry: FoodEntry;
+  favorites: FoodEntry[];
+  onAdd: () => void;
+}) {
+  const isFav = favorites.some((f) => f.name.toLowerCase() === entry.name.toLowerCase());
+  return (
+    <button
+      onClick={() => {
+        if (isFav) {
+          toast("Already in favourites", { description: entry.name });
+          return;
+        }
+        onAdd();
+      }}
+      className={
+        isFav
+          ? "text-yellow-500 shrink-0"
+          : "text-muted-foreground hover:text-foreground shrink-0"
+      }
+      aria-label={isFav ? "Already a favourite" : "Save as favourite"}
+      title={isFav ? "Already a favourite" : "Save as favourite"}
+    >
+      <Star className={`h-4 w-4 ${isFav ? "fill-current" : ""}`} />
+    </button>
   );
 }
 
@@ -1551,14 +1589,18 @@ function AddEntryDialog({
 function HistoryPanel({
   entries,
   goals,
+  favorites,
   onRemove,
   onUpdate,
+  onFavorite,
   onAdd,
 }: {
   entries: FoodEntry[];
   goals: Goals;
+  favorites: FoodEntry[];
   onRemove: (id: string) => void;
   onUpdate: (id: string, patch: Partial<Omit<FoodEntry, "id">>) => void;
+  onFavorite: (e: FoodEntry) => void;
   onAdd: (e: Omit<FoodEntry, "id" | "timestamp"> & { timestamp?: number }) => void;
 }) {
   const grouped = useMemo(() => {
@@ -1649,6 +1691,7 @@ function HistoryPanel({
                         </span>
                         <span className="tabular-nums">{e.calories}</span>
                         <EntryEdit entry={e} onSave={(patch) => onUpdate(e.id, patch)} />
+                        <FavoriteButton entry={e} favorites={favorites} onAdd={() => onFavorite(e)} />
                         <button
                           onClick={() => onRemove(e.id)}
                           className="text-muted-foreground hover:text-destructive"
