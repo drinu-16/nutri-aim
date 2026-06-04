@@ -1543,6 +1543,80 @@ function AddEntryDialog({
   );
 }
 
+function FavoritesPanel({
+  favorites,
+  onAdd,
+  onUpdate,
+  onRemove,
+}: {
+  favorites: FoodEntry[];
+  onAdd: (e: Omit<FoodEntry, "id" | "timestamp"> & { timestamp?: number }) => void;
+  onUpdate: (id: string, patch: Partial<Omit<FoodEntry, "id">>) => void;
+  onRemove: (id: string) => void;
+}) {
+  return (
+    <Card>
+      <CardHeader className="pb-2 flex flex-row items-center justify-between">
+        <CardTitle className="text-sm font-medium">Saved meals</CardTitle>
+        <span className="text-sm tabular-nums text-muted-foreground">
+          {favorites.length} {favorites.length === 1 ? "item" : "items"}
+        </span>
+      </CardHeader>
+      <CardContent className="pt-0">
+        {favorites.length === 0 ? (
+          <p className="text-xs text-muted-foreground py-2">No saved meals yet. Star an entry from Today or History to add it here.</p>
+        ) : (
+          <ul className="divide-y">
+            {favorites.map((f) => (
+              <li
+                key={f.id}
+                className="flex items-center justify-between py-2 text-sm gap-3"
+              >
+                <button
+                  onClick={() => {
+                    onAdd({
+                      name: f.name,
+                      calories: f.calories,
+                      protein: f.protein,
+                      carbs: f.carbs,
+                      fat: f.fat,
+                    });
+                    toast.success(`Added ${f.name}`, { description: `+${f.calories} kcal` });
+                  }}
+                  className="min-w-0 flex-1 text-left"
+                >
+                  <div className="truncate font-medium">{f.name}</div>
+                  <div className="text-xs text-muted-foreground tabular-nums">
+                    P {f.protein}g · C {f.carbs}g · F {f.fat}g
+                  </div>
+                </button>
+                <span className="tabular-nums shrink-0">{f.calories}</span>
+                <EntryEdit
+                  entry={f}
+                  onSave={(patch) => {
+                    onUpdate(f.id, patch);
+                    toast.success("Saved meal updated");
+                  }}
+                />
+                <button
+                  onClick={() => {
+                    onRemove(f.id);
+                    toast("Removed from saved meals");
+                  }}
+                  className="text-muted-foreground hover:text-destructive shrink-0"
+                  aria-label="Remove saved meal"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 function HistoryPanel({
   entries,
   goals,
