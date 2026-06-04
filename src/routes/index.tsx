@@ -1557,14 +1557,18 @@ function AddEntryDialog({
 function HistoryPanel({
   entries,
   goals,
+  favorites,
   onRemove,
   onUpdate,
+  onFavorite,
   onAdd,
 }: {
   entries: FoodEntry[];
   goals: Goals;
+  favorites: FoodEntry[];
   onRemove: (id: string) => void;
   onUpdate: (id: string, patch: Partial<Omit<FoodEntry, "id">>) => void;
+  onFavorite: (e: FoodEntry) => void;
   onAdd: (e: Omit<FoodEntry, "id" | "timestamp"> & { timestamp?: number }) => void;
 }) {
   const grouped = useMemo(() => {
