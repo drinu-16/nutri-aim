@@ -180,14 +180,11 @@ function Index() {
 
         {/* Quick add */}
         <QuickAdd
-          favorites={t.favorites}
           onAdd={(e) => {
             t.addEntry(e);
             toast.success(`Added ${e.name}`, { description: `+${e.calories} kcal` });
           }}
           onAddFav={(e) => t.addFavorite(e as FoodEntry)}
-          onRemoveFav={t.removeFavorite}
-          onUpdateFav={t.updateFavorite}
         />
 
 
