@@ -1006,52 +1006,6 @@ function QuickAdd({
           </Dialog>
         </div>
 
-        {favorites.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {favorites.map((f) => (
-              <div
-                key={f.id}
-                className="flex items-center rounded-full border bg-background overflow-hidden"
-              >
-                <button
-                  onClick={() => {
-                    onAdd({
-                      name: f.name,
-                      calories: f.calories,
-                      protein: f.protein,
-                      carbs: f.carbs,
-                      fat: f.fat,
-                    });
-                  }}
-                  className="flex items-center gap-2 pl-3 pr-2 py-1.5 text-xs hover:bg-accent transition-colors"
-                >
-                  <span className="font-medium">{f.name}</span>
-                  <span className="text-muted-foreground tabular-nums">{f.calories}</span>
-                </button>
-                <div className="flex items-center border-l">
-                  <EntryEdit
-                    entry={f}
-                    onSave={(patch) => {
-                      onUpdateFav(f.id, patch);
-                      toast.success("Saved meal updated");
-                    }}
-                    triggerClassName="px-2 py-1.5 text-muted-foreground hover:text-foreground hover:bg-accent"
-                  />
-                  <button
-                    onClick={() => {
-                      onRemoveFav(f.id);
-                      toast("Removed from saved meals");
-                    }}
-                    className="px-2 py-1.5 text-muted-foreground hover:text-destructive hover:bg-accent border-l"
-                    aria-label="Remove saved meal"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
       </CardContent>
     </Card>
   );
