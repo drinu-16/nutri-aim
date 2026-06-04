@@ -359,63 +359,56 @@ function MacroRing({
       color: "var(--chart-4)",
     },
   ];
-  const sum = macros.reduce((a, m) => a + m.kcal, 0);
-  const data = macros.map((m) => ({ ...m, value: Math.max(0.01, m.kcal) }));
-
   return (
     <div className="space-y-3">
-      <div className="relative h-[120px]">
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie
-              data={data}
-              innerRadius={38}
-              outerRadius={56}
-              paddingAngle={2}
-              dataKey="value"
-              stroke="none"
-            >
-              {data.map((d, i) => (
-                <Cell key={i} fill={d.color} />
-              ))}
-            </Pie>
-          </PieChart>
-        </ResponsiveContainer>
-        <div className="absolute inset-0 grid place-items-center pointer-events-none">
-          <div className="text-center">
-            <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
-              Macro kcal
-            </div>
-            <div className="text-base font-medium tabular-nums">{Math.round(sum)}</div>
-          </div>
-        </div>
-      </div>
-      <ul className="space-y-1.5 text-xs">
+      <ul className="space-y-3">
         {macros.map((m) => {
-          const pct = m.goal > 0 ? Math.round((m.grams / m.goal) * 100) : 0;
+          const pct = m.goal > 0 ? (m.grams / m.goal) * 100 : 0;
+          const pctRounded = Math.round(pct);
           const over = m.grams > m.goal;
+          const eatenWidth = Math.min(100, pct);
+          const overWidth = over ? Math.min(100, ((m.grams - m.goal) / m.goal) * 100) : 0;
+          const left = Math.max(0, m.goal - m.grams);
           return (
-            <li key={m.name} className="flex items-center gap-2">
-              <span
-                className="h-2 w-2 rounded-full shrink-0"
-                style={{ background: m.color }}
-                aria-hidden
-              />
-              <span className={over ? "text-destructive font-medium" : "text-muted-foreground"}>
-                {m.name}
-              </span>
-              <span
-                className={`ml-auto tabular-nums ${over ? "text-destructive font-medium" : ""}`}
-              >
-                {Math.round(m.grams)}/{m.goal}g
-              </span>
-              <span
-                className={`tabular-nums w-10 text-right ${
-                  over ? "text-destructive font-medium" : "text-muted-foreground"
-                }`}
-              >
-                {pct}%
-              </span>
+            <li key={m.name} className="space-y-1">
+              <div className="flex items-center gap-2 text-xs">
+                <span
+                  className="h-2 w-2 rounded-full shrink-0"
+                  style={{ background: m.color }}
+                  aria-hidden
+                />
+                <span className={over ? "text-destructive font-medium" : "text-foreground"}>
+                  {m.name}
+                </span>
+                <span
+                  className={`ml-auto tabular-nums ${over ? "text-destructive font-medium" : "text-muted-foreground"}`}
+                >
+                  {Math.round(m.grams)}g / {m.goal}g
+                </span>
+                <span
+                  className={`tabular-nums w-12 text-right font-medium ${
+                    over ? "text-destructive" : "text-foreground"
+                  }`}
+                >
+                  {pctRounded}%
+                </span>
+              </div>
+              <div className="relative h-2.5 w-full rounded-full bg-muted overflow-hidden">
+                <div
+                  className="absolute inset-y-0 left-0 rounded-full transition-all"
+                  style={{ width: `${eatenWidth}%`, background: m.color }}
+                />
+                {over && (
+                  <div
+                    className="absolute inset-y-0 rounded-r-full bg-destructive/70"
+                    style={{ left: `${eatenWidth}%`, width: `${overWidth}%` }}
+                  />
+                )}
+              </div>
+              <div className="flex justify-between text-[10px] text-muted-foreground tabular-nums">
+                <span>{over ? `+${Math.round(m.grams - m.goal)}g over` : `${Math.round(left)}g left`}</span>
+                <span>{Math.round(m.kcal)} kcal</span>
+              </div>
             </li>
           );
         })}
