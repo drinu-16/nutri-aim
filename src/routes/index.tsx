@@ -1460,7 +1460,7 @@ function AddEntryDialog({
   onAdd,
 }: {
   defaultTimestamp: number;
-  trigger: React.ReactNode;
+  trigger: ReactNode;
   onAdd: (e: Omit<FoodEntry, "id" | "timestamp"> & { timestamp?: number }) => void;
 }) {
   const [open, setOpen] = useState(false);
