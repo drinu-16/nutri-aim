@@ -1245,7 +1245,9 @@ function WeightSummary({
   const sorted = useMemo(() => [...weights].sort((a, b) => a.timestamp - b.timestamp), [weights]);
   const latest = sorted[sorted.length - 1];
   const previous = sorted[sorted.length - 2];
+  const first = sorted[0];
   const delta = latest && previous ? latest.weight - previous.weight : 0;
+  const net = latest && first ? latest.weight - first.weight : 0;
   const spark = sorted.slice(-14).map((w) => ({ t: w.timestamp, weight: w.weight }));
 
   return (
@@ -1258,23 +1260,38 @@ function WeightSummary({
           <div className="min-w-0">
             <div className="text-xs text-muted-foreground">Current weight</div>
             {latest ? (
-              <div className="flex items-baseline gap-2">
-                <div className="text-2xl font-light tabular-nums">
-                  {latest.weight}
-                  <span className="text-sm text-muted-foreground font-normal"> {latest.unit}</span>
+              <div className="flex flex-col">
+                <div className="flex items-baseline gap-2">
+                  <div className="text-2xl font-light tabular-nums">
+                    {latest.weight}
+                    <span className="text-sm text-muted-foreground font-normal"> {latest.unit}</span>
+                  </div>
+                  {previous && (
+                    <div
+                      className={`text-xs tabular-nums ${
+                        delta === 0
+                          ? "text-muted-foreground"
+                          : delta < 0
+                            ? "text-[color:var(--chart-2)]"
+                            : "text-destructive"
+                      }`}
+                    >
+                      {delta > 0 ? "+" : ""}
+                      {delta.toFixed(1)} {latest.unit}
+                    </div>
+                  )}
                 </div>
-                {previous && (
+                {first && first.id !== latest.id && (
                   <div
                     className={`text-xs tabular-nums ${
-                      delta === 0
+                      net === 0
                         ? "text-muted-foreground"
-                        : delta < 0
+                        : net < 0
                           ? "text-[color:var(--chart-2)]"
                           : "text-destructive"
                     }`}
                   >
-                    {delta > 0 ? "+" : ""}
-                    {delta.toFixed(1)} {latest.unit}
+                    {net > 0 ? "+" : ""}{net.toFixed(1)} {latest.unit} since first log
                   </div>
                 )}
               </div>
