@@ -271,8 +271,13 @@ function Index() {
             <HistoryPanel
               entries={t.entries}
               goals={t.goals}
+              favorites={t.favorites}
               onRemove={t.removeEntry}
               onUpdate={t.updateEntry}
+              onFavorite={(e) => {
+                t.addFavorite(e);
+                toast.success("Saved to favourites", { description: e.name });
+              }}
               onAdd={(e) => {
                 t.addEntry(e);
                 toast.success(`Added ${e.name}`);
