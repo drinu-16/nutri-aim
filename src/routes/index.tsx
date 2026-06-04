@@ -1659,6 +1659,7 @@ function HistoryPanel({
                         </span>
                         <span className="tabular-nums">{e.calories}</span>
                         <EntryEdit entry={e} onSave={(patch) => onUpdate(e.id, patch)} />
+                        <FavoriteButton entry={e} favorites={favorites} onAdd={() => onFavorite(e)} />
                         <button
                           onClick={() => onRemove(e.id)}
                           className="text-muted-foreground hover:text-destructive"
