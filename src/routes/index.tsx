@@ -267,8 +267,18 @@ function Index() {
           </TabsContent>
 
           <TabsContent value="history">
-            <HistoryPanel entries={t.entries} goals={t.goals} onRemove={t.removeEntry} onUpdate={t.updateEntry} />
+            <HistoryPanel
+              entries={t.entries}
+              goals={t.goals}
+              onRemove={t.removeEntry}
+              onUpdate={t.updateEntry}
+              onAdd={(e) => {
+                t.addEntry(e);
+                toast.success(`Added ${e.name}`);
+              }}
+            />
           </TabsContent>
+
         </Tabs>
       </main>
     </div>
