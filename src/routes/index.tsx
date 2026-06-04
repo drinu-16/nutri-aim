@@ -236,13 +236,14 @@ function Index() {
                               toast.success("Updated");
                             }}
                           />
-                          <button
-                            onClick={() => t.addFavorite(e)}
-                            className="text-muted-foreground hover:text-foreground shrink-0"
-                            aria-label="Save as favorite"
-                          >
-                            <Star className="h-4 w-4" />
-                          </button>
+                          <FavoriteButton
+                            entry={e}
+                            favorites={t.favorites}
+                            onAdd={() => {
+                              t.addFavorite(e);
+                              toast.success("Saved to favourites", { description: e.name });
+                            }}
+                          />
                           <button
                             onClick={() => {
                               t.removeEntry(e.id);
