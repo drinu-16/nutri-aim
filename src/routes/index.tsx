@@ -1248,87 +1248,116 @@ function WeightSummary({
   const first = sorted[0];
   const delta = latest && previous ? latest.weight - previous.weight : 0;
   const net = latest && first ? latest.weight - first.weight : 0;
-  const spark = sorted.slice(-14).map((w) => ({ t: w.timestamp, weight: w.weight }));
+  const chartData = useMemo(
+    () =>
+      sorted.map((w) => ({
+        label: new Date(w.timestamp).toLocaleDateString(undefined, {
+          month: "short",
+          day: "numeric",
+        }),
+        weight: w.weight,
+      })),
+    [sorted],
+  );
 
   return (
     <Card>
-      <CardContent className="p-4 flex items-center gap-4">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="grid place-items-center h-10 w-10 rounded-full bg-secondary">
-            <Scale className="h-4 w-4" />
-          </div>
-          <div className="min-w-0">
-            <div className="text-xs text-muted-foreground">Current weight</div>
-            {latest ? (
-              <div className="flex flex-col">
-                <div className="flex items-baseline gap-2">
-                  <div className="text-2xl font-light tabular-nums">
-                    {latest.weight}
-                    <span className="text-sm text-muted-foreground font-normal"> {latest.unit}</span>
+      <CardContent className="p-4 space-y-4">
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="grid place-items-center h-10 w-10 rounded-full bg-secondary">
+              <Scale className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs text-muted-foreground">Current weight</div>
+              {latest ? (
+                <div className="flex flex-col">
+                  <div className="flex items-baseline gap-2">
+                    <div className="text-2xl font-light tabular-nums">
+                      {latest.weight}
+                      <span className="text-sm text-muted-foreground font-normal"> {latest.unit}</span>
+                    </div>
+                    {previous && (
+                      <div
+                        className={`text-xs tabular-nums ${
+                          delta === 0
+                            ? "text-muted-foreground"
+                            : delta < 0
+                              ? "text-[color:var(--chart-2)]"
+                              : "text-destructive"
+                        }`}
+                      >
+                        {delta > 0 ? "+" : ""}
+                        {delta.toFixed(1)} {latest.unit}
+                      </div>
+                    )}
                   </div>
-                  {previous && (
+                  {first && first.id !== latest.id && (
                     <div
                       className={`text-xs tabular-nums ${
-                        delta === 0
+                        net === 0
                           ? "text-muted-foreground"
-                          : delta < 0
+                          : net < 0
                             ? "text-[color:var(--chart-2)]"
                             : "text-destructive"
                       }`}
                     >
-                      {delta > 0 ? "+" : ""}
-                      {delta.toFixed(1)} {latest.unit}
+                      {net > 0 ? "+" : ""}{net.toFixed(1)} {latest.unit} since first log
                     </div>
                   )}
                 </div>
-                {first && first.id !== latest.id && (
-                  <div
-                    className={`text-xs tabular-nums ${
-                      net === 0
-                        ? "text-muted-foreground"
-                        : net < 0
-                          ? "text-[color:var(--chart-2)]"
-                          : "text-destructive"
-                    }`}
-                  >
-                    {net > 0 ? "+" : ""}{net.toFixed(1)} {latest.unit} since first log
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="text-sm text-muted-foreground">No weigh-ins yet</div>
-            )}
+              ) : (
+                <div className="text-sm text-muted-foreground">No weigh-ins yet</div>
+              )}
+            </div>
+          </div>
+
+          <div className="ml-auto shrink-0">
+            <WeightDialog
+              latest={latest}
+              onAdd={onAdd}
+              trigger={
+                <Button size="sm" variant="outline" className="gap-1">
+                  <Plus className="h-4 w-4" /> Weigh in
+                </Button>
+              }
+            />
           </div>
         </div>
 
-        {spark.length > 1 && (
-          <div className="flex-1 h-12 min-w-0">
+        {chartData.length > 1 && (
+          <div className="h-[180px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={spark} margin={{ top: 4, right: 4, left: 4, bottom: 4 }}>
-                <YAxis hide domain={["dataMin - 0.5", "dataMax + 0.5"]} />
+              <LineChart data={chartData} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                <XAxis dataKey="label" stroke="var(--muted-foreground)" fontSize={12} tickMargin={8} />
+                <YAxis
+                  stroke="var(--muted-foreground)"
+                  fontSize={12}
+                  domain={["auto", "auto"]}
+                  tickFormatter={(v: number) => `${v} ${latest?.unit ?? "kg"}`}
+                />
+                <Tooltip
+                  contentStyle={{
+                    background: "var(--popover)",
+                    border: "1px solid var(--border)",
+                    borderRadius: 8,
+                    fontSize: 12,
+                  }}
+                  formatter={(value: number) => [`${value} ${latest?.unit ?? "kg"}`, "Weight"]}
+                />
                 <Line
                   type="monotone"
                   dataKey="weight"
                   stroke="var(--chart-2)"
                   strokeWidth={2}
-                  dot={false}
+                  dot={{ r: 3 }}
+                  activeDot={{ r: 5 }}
                 />
               </LineChart>
             </ResponsiveContainer>
           </div>
         )}
-
-        <div className="ml-auto shrink-0">
-          <WeightDialog
-            latest={latest}
-            onAdd={onAdd}
-            trigger={
-              <Button size="sm" variant="outline" className="gap-1">
-                <Plus className="h-4 w-4" /> Weigh in
-              </Button>
-            }
-          />
-        </div>
       </CardContent>
     </Card>
   );
