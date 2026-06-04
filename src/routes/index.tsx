@@ -454,6 +454,12 @@ function EntryEdit({
   const [protein, setProtein] = useState(String(entry.protein));
   const [carbs, setCarbs] = useState(String(entry.carbs));
   const [fat, setFat] = useState(String(entry.fat));
+  const toLocal = (ts: number) => {
+    const d = new Date(ts);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+  const [when, setWhen] = useState(toLocal(entry.timestamp));
 
   const reset = () => {
     setName(entry.name);
@@ -461,6 +467,7 @@ function EntryEdit({
     setProtein(String(entry.protein));
     setCarbs(String(entry.carbs));
     setFat(String(entry.fat));
+    setWhen(toLocal(entry.timestamp));
   };
 
   return (
@@ -482,12 +489,21 @@ function EntryEdit({
       <DialogContent className="max-w-sm">
         <DialogHeader>
           <DialogTitle>Edit entry</DialogTitle>
-          <DialogDescription>Update name, calories, or macros.</DialogDescription>
+          <DialogDescription>Update name, time, calories, or macros.</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
             <Label htmlFor="ee-name">Name</Label>
             <Input id="ee-name" value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="ee-when">When</Label>
+            <Input
+              id="ee-when"
+              type="datetime-local"
+              value={when}
+              onChange={(e) => setWhen(e.target.value)}
+            />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
@@ -543,12 +559,14 @@ function EntryEdit({
                 toast.error("Name required");
                 return;
               }
+              const ts = when ? new Date(when).getTime() : entry.timestamp;
               onSave({
                 name: trimmed,
                 calories: Number(calories) || 0,
                 protein: Number(protein) || 0,
                 carbs: Number(carbs) || 0,
                 fat: Number(fat) || 0,
+                timestamp: isNaN(ts) ? entry.timestamp : ts,
               });
               setOpen(false);
             }}
@@ -560,6 +578,7 @@ function EntryEdit({
     </Dialog>
   );
 }
+
 
 function QuickAdd({
   favorites,
