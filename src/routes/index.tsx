@@ -415,6 +415,38 @@ function MacroRing({
   );
 }
 
+function FavoriteButton({
+  entry,
+  favorites,
+  onAdd,
+}: {
+  entry: FoodEntry;
+  favorites: FoodEntry[];
+  onAdd: () => void;
+}) {
+  const isFav = favorites.some((f) => f.name.toLowerCase() === entry.name.toLowerCase());
+  return (
+    <button
+      onClick={() => {
+        if (isFav) {
+          toast("Already in favourites", { description: entry.name });
+          return;
+        }
+        onAdd();
+      }}
+      className={
+        isFav
+          ? "text-yellow-500 shrink-0"
+          : "text-muted-foreground hover:text-foreground shrink-0"
+      }
+      aria-label={isFav ? "Already a favourite" : "Save as favourite"}
+      title={isFav ? "Already a favourite" : "Save as favourite"}
+    >
+      <Star className={`h-4 w-4 ${isFav ? "fill-current" : ""}`} />
+    </button>
+  );
+}
+
 function TimeEdit({
   timestamp,
   onChange,
