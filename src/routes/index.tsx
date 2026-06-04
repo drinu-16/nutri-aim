@@ -260,6 +260,17 @@ function Index() {
             </Card>
           </TabsContent>
 
+          <TabsContent value="favorites">
+            <FavoritesPanel
+              favorites={t.favorites}
+              onAdd={(e) => {
+                t.addEntry(e);
+                toast.success(`Added ${e.name}`, { description: `+${e.calories} kcal` });
+              }}
+              onUpdate={t.updateFavorite}
+              onRemove={t.removeFavorite}
+            />
+          </TabsContent>
 
           <TabsContent value="stats">
             <StatsPanel entries={t.entries} goals={t.goals} weights={t.weights} onRemoveWeight={t.removeWeight} />
