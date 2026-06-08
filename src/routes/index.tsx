@@ -61,7 +61,7 @@ import { toast } from "sonner";
 import { Textarea } from "@/components/ui/textarea";
 
 import { useTracker } from "@/hooks/use-tracker";
-import { dayKey, isSameDay, recommendedMacros, type FoodEntry, type Goals, type WeightEntry } from "@/lib/storage";
+import { dayKey, isSameDay, recommendedMacros, computeBMI, bmiCategory, type FoodEntry, type Goals, type WeightEntry } from "@/lib/storage";
 
 export const Route = createFileRoute("/")({
   component: Index,
