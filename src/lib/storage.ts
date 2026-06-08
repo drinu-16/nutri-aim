@@ -15,6 +15,7 @@ export type Goals = {
   carbs: number;
   fat: number;
   weightGoal: "lose" | "maintain" | "gain";
+  heightCm?: number;
 };
 
 const ENTRIES_KEY = "ct_entries_v1";
