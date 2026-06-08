@@ -1386,6 +1386,33 @@ function WeightSummary({
             </ResponsiveContainer>
           </div>
         )}
+
+        {latestBMI && (
+          <div className="rounded-xl border bg-card p-4 space-y-2 shadow-sm">
+            <div className="flex items-center gap-2">
+              <TrendingUp className="h-4 w-4 text-muted-foreground" />
+              <span className="text-sm font-medium">BMI</span>
+              <span className="ml-auto text-sm font-medium tabular-nums">{latestBMI}</span>
+              <span className="text-xs text-muted-foreground">{bmiCategory(latestBMI)}</span>
+            </div>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground tabular-nums">
+              {prevBMI && (
+                <span
+                  className={bmiDelta === 0 ? "" : bmiDelta < 0 ? "text-[color:var(--chart-2)]" : "text-destructive"}
+                >
+                  {bmiDelta > 0 ? "+" : ""}{bmiDelta.toFixed(1)} since last weigh-in
+                </span>
+              )}
+              {firstBMI && first.id !== latest.id && (
+                <span
+                  className={bmiNet === 0 ? "" : bmiNet < 0 ? "text-[color:var(--chart-2)]" : "text-destructive"}
+                >
+                  {bmiNet > 0 ? "+" : ""}{bmiNet.toFixed(1)} since first log
+                </span>
+              )}
+            </div>
+          </div>
+        )}
       </CardContent>
     </Card>
   );
