@@ -1340,16 +1340,6 @@ function WeightSummary({
                   domain={["auto", "auto"]}
                   tickFormatter={(v: number) => `${v} ${latest?.unit ?? "kg"}`}
                 />
-                {heightCm && (
-                  <YAxis
-                    yAxisId="bmi"
-                    orientation="right"
-                    stroke="var(--muted-foreground)"
-                    fontSize={12}
-                    domain={["auto", "auto"]}
-                    tickFormatter={(v: number) => `BMI ${v}`}
-                  />
-                )}
                 <Tooltip
                   contentStyle={{
                     background: "var(--popover)",
@@ -1357,10 +1347,7 @@ function WeightSummary({
                     borderRadius: 8,
                     fontSize: 12,
                   }}
-                  formatter={(value: number, name: string) => {
-                    if (name === "bmi") return [`${value}`, "BMI"];
-                    return [`${value} ${latest?.unit ?? "kg"}`, "Weight"];
-                  }}
+                  formatter={(value: number) => [`${value} ${latest?.unit ?? "kg"}`, "Weight"]}
                 />
                 <Line
                   type="monotone"
@@ -1370,17 +1357,6 @@ function WeightSummary({
                   dot={{ r: 3 }}
                   activeDot={{ r: 5 }}
                 />
-                {heightCm && (
-                  <Line
-                    yAxisId="bmi"
-                    type="monotone"
-                    dataKey="bmi"
-                    stroke="var(--chart-1)"
-                    strokeWidth={2}
-                    dot={{ r: 3 }}
-                    activeDot={{ r: 5 }}
-                  />
-                )}
               </LineChart>
             </ResponsiveContainer>
           </div>
