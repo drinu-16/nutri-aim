@@ -1309,40 +1309,6 @@ function WeightSummary({
                       {net > 0 ? "+" : ""}{net.toFixed(1)} {latest.unit} since first log
                     </div>
                   )}
-                  {latestBMI && (
-                    <div className="flex flex-col gap-0.5 mt-1">
-                      <div className="flex items-baseline gap-1.5">
-                        <span className="text-sm font-medium tabular-nums">BMI {latestBMI}</span>
-                        <span className="text-xs text-muted-foreground">{bmiCategory(latestBMI)}</span>
-                      </div>
-                      {prevBMI && (
-                        <span
-                          className={`text-xs tabular-nums ${
-                            bmiDelta === 0
-                              ? "text-muted-foreground"
-                              : bmiDelta < 0
-                                ? "text-[color:var(--chart-2)]"
-                                : "text-destructive"
-                          }`}
-                        >
-                          {bmiDelta > 0 ? "+" : ""}{bmiDelta.toFixed(1)} since last weigh-in
-                        </span>
-                      )}
-                      {firstBMI && first.id !== latest.id && (
-                        <span
-                          className={`text-xs tabular-nums ${
-                            bmiNet === 0
-                              ? "text-muted-foreground"
-                              : bmiNet < 0
-                                ? "text-[color:var(--chart-2)]"
-                                : "text-destructive"
-                          }`}
-                        >
-                          {bmiNet > 0 ? "+" : ""}{bmiNet.toFixed(1)} since first log
-                        </span>
-                      )}
-                    </div>
-                  )}
                 </div>
               ) : (
                 <div className="text-sm text-muted-foreground">No weigh-ins yet</div>
