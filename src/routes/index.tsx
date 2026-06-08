@@ -1231,9 +1231,11 @@ function StatsPanel({
 
 function WeightSummary({
   weights,
+  heightCm,
   onAdd,
 }: {
   weights: WeightEntry[];
+  heightCm?: number;
   onAdd: (w: Omit<WeightEntry, "id" | "timestamp">) => void;
 }) {
   const sorted = useMemo(() => [...weights].sort((a, b) => a.timestamp - b.timestamp), [weights]);
@@ -1242,6 +1244,13 @@ function WeightSummary({
   const first = sorted[0];
   const delta = latest && previous ? latest.weight - previous.weight : 0;
   const net = latest && first ? latest.weight - first.weight : 0;
+
+  const latestBMI = latest && heightCm ? computeBMI(latest.weight, latest.unit, heightCm) : null;
+  const prevBMI = previous && heightCm ? computeBMI(previous.weight, previous.unit, heightCm) : null;
+  const firstBMI = first && heightCm ? computeBMI(first.weight, first.unit, heightCm) : null;
+  const bmiDelta = latestBMI && prevBMI ? Math.round((latestBMI - prevBMI) * 10) / 10 : 0;
+  const bmiNet = latestBMI && firstBMI ? Math.round((latestBMI - firstBMI) * 10) / 10 : 0;
+
   const chartData = useMemo(
     () =>
       sorted.map((w) => ({
@@ -1250,8 +1259,9 @@ function WeightSummary({
           day: "numeric",
         }),
         weight: w.weight,
+        bmi: heightCm ? computeBMI(w.weight, w.unit, heightCm) : undefined,
       })),
-    [sorted],
+    [sorted, heightCm],
   );
 
   return (
@@ -1299,6 +1309,40 @@ function WeightSummary({
                       {net > 0 ? "+" : ""}{net.toFixed(1)} {latest.unit} since first log
                     </div>
                   )}
+                  {latestBMI && (
+                    <div className="flex flex-col gap-0.5 mt-1">
+                      <div className="flex items-baseline gap-1.5">
+                        <span className="text-sm font-medium tabular-nums">BMI {latestBMI}</span>
+                        <span className="text-xs text-muted-foreground">{bmiCategory(latestBMI)}</span>
+                      </div>
+                      {prevBMI && (
+                        <span
+                          className={`text-xs tabular-nums ${
+                            bmiDelta === 0
+                              ? "text-muted-foreground"
+                              : bmiDelta < 0
+                                ? "text-[color:var(--chart-2)]"
+                                : "text-destructive"
+                          }`}
+                        >
+                          {bmiDelta > 0 ? "+" : ""}{bmiDelta.toFixed(1)} since last weigh-in
+                        </span>
+                      )}
+                      {firstBMI && first.id !== latest.id && (
+                        <span
+                          className={`text-xs tabular-nums ${
+                            bmiNet === 0
+                              ? "text-muted-foreground"
+                              : bmiNet < 0
+                                ? "text-[color:var(--chart-2)]"
+                                : "text-destructive"
+                          }`}
+                        >
+                          {bmiNet > 0 ? "+" : ""}{bmiNet.toFixed(1)} since first log
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="text-sm text-muted-foreground">No weigh-ins yet</div>
@@ -1331,6 +1375,16 @@ function WeightSummary({
                   domain={["auto", "auto"]}
                   tickFormatter={(v: number) => `${v} ${latest?.unit ?? "kg"}`}
                 />
+                {heightCm && (
+                  <YAxis
+                    yAxisId="bmi"
+                    orientation="right"
+                    stroke="var(--muted-foreground)"
+                    fontSize={12}
+                    domain={["auto", "auto"]}
+                    tickFormatter={(v: number) => `BMI ${v}`}
+                  />
+                )}
                 <Tooltip
                   contentStyle={{
                     background: "var(--popover)",
@@ -1338,7 +1392,10 @@ function WeightSummary({
                     borderRadius: 8,
                     fontSize: 12,
                   }}
-                  formatter={(value: number) => [`${value} ${latest?.unit ?? "kg"}`, "Weight"]}
+                  formatter={(value: number, name: string) => {
+                    if (name === "bmi") return [`${value}`, "BMI"];
+                    return [`${value} ${latest?.unit ?? "kg"}`, "Weight"];
+                  }}
                 />
                 <Line
                   type="monotone"
@@ -1348,6 +1405,17 @@ function WeightSummary({
                   dot={{ r: 3 }}
                   activeDot={{ r: 5 }}
                 />
+                {heightCm && (
+                  <Line
+                    yAxisId="bmi"
+                    type="monotone"
+                    dataKey="bmi"
+                    stroke="var(--chart-1)"
+                    strokeWidth={2}
+                    dot={{ r: 3 }}
+                    activeDot={{ r: 5 }}
+                  />
+                )}
               </LineChart>
             </ResponsiveContainer>
           </div>
