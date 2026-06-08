@@ -171,6 +171,7 @@ function Index() {
         <section>
           <WeightSummary
             weights={t.weights}
+            heightCm={t.goals.heightCm}
             onAdd={(w) => {
               t.addWeight(w);
               toast.success("Weight logged", { description: `${w.weight} ${w.unit}` });
