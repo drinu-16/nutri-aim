@@ -1927,6 +1927,19 @@ function SettingsDialog({ goals, onSave }: { goals: Goals; onSave: (g: Goals) =>
             </Select>
           </div>
           <div className="grid gap-1.5">
+            <Label>Height (cm)</Label>
+            <Input
+              type="number"
+              inputMode="numeric"
+              placeholder="e.g. 175"
+              value={g.heightCm ?? ""}
+              onChange={(e) => {
+                const val = e.target.value;
+                setG({ ...g, heightCm: val ? Math.max(1, Math.round(Number(val))) : undefined });
+              }}
+            />
+          </div>
+          <div className="grid gap-1.5">
             <Label>Daily calories</Label>
             <Input
               type="number"
