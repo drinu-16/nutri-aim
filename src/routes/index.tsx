@@ -1259,9 +1259,8 @@ function WeightSummary({
           day: "numeric",
         }),
         weight: w.weight,
-        bmi: heightCm ? computeBMI(w.weight, w.unit, heightCm) : undefined,
       })),
-    [sorted, heightCm],
+    [sorted],
   );
 
   return (
