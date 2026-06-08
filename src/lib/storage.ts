@@ -112,3 +112,20 @@ export function dayKey(ts: number) {
   const d = new Date(ts);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
+
+export function toKg(weight: number, unit: "kg" | "lb") {
+  return unit === "lb" ? weight * 0.45359237 : weight;
+}
+
+export function computeBMI(weight: number, unit: "kg" | "lb", heightCm: number): number {
+  const kg = toKg(weight, unit);
+  const m = heightCm / 100;
+  return Math.round((kg / (m * m)) * 10) / 10;
+}
+
+export function bmiCategory(bmi: number): string {
+  if (bmi < 18.5) return "Underweight";
+  if (bmi < 25) return "Normal weight";
+  if (bmi < 30) return "Overweight";
+  return "Obese";
+}
