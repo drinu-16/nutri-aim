@@ -114,6 +114,15 @@ function Index() {
                 </Button>
               }
             />
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-10 w-10"
+              aria-label="Download all data"
+              onClick={() => downloadAllData(t.entries, t.goals, t.favorites, t.weights)}
+            >
+              <Download className="h-5 w-5" />
+            </Button>
             <SettingsDialog goals={t.goals} onSave={t.updateGoals} />
           </div>
         </div>
