@@ -15,6 +15,7 @@ import {
   Loader2,
   Calendar as CalendarIcon,
   Pencil,
+  Download,
 } from "lucide-react";
 import { format } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
@@ -113,6 +114,15 @@ function Index() {
                 </Button>
               }
             />
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-10 w-10"
+              aria-label="Download all data"
+              onClick={() => downloadAllData(t.entries, t.goals, t.favorites, t.weights)}
+            >
+              <Download className="h-5 w-5" />
+            </Button>
             <SettingsDialog goals={t.goals} onSave={t.updateGoals} />
           </div>
         </div>
@@ -1977,4 +1987,88 @@ function SettingsDialog({ goals, onSave }: { goals: Goals; onSave: (g: Goals) =>
       </DialogContent>
     </Dialog>
   );
+}
+
+function downloadAllData(
+  entries: FoodEntry[],
+  goals: Goals,
+  favorites: FoodEntry[],
+  weights: WeightEntry[],
+) {
+  const now = new Date();
+  const dateStr = now.toLocaleString();
+
+  const lines: string[] = [];
+  lines.push("Calorie Tracker — Data Export");
+  lines.push(`Generated: ${dateStr}`);
+  lines.push("");
+
+  lines.push("=== GOALS ===");
+  lines.push(`Daily calories: ${goals.calories}`);
+  lines.push(`Protein: ${goals.protein}g`);
+  lines.push(`Carbs: ${goals.carbs}g`);
+  lines.push(`Fat: ${goals.fat}g`);
+  lines.push(`Weight goal: ${goals.weightGoal}`);
+  if (goals.heightCm) lines.push(`Height: ${goals.heightCm} cm`);
+  lines.push("");
+
+  lines.push("=== WEIGHT HISTORY ===");
+  if (weights.length === 0) {
+    lines.push("No weight entries logged.");
+  } else {
+    for (const w of weights) {
+      const d = new Date(w.timestamp).toLocaleDateString();
+      let line = `${d} — ${w.weight} ${w.unit}`;
+      if (goals.heightCm) {
+        const bmi = computeBMI(w.weight, w.unit, goals.heightCm);
+        line += ` (BMI: ${bmi} — ${bmiCategory(bmi)})`;
+      }
+      if (w.note) line += ` — ${w.note}`;
+      lines.push(line);
+    }
+  }
+  lines.push("");
+
+  lines.push("=== FOOD ENTRIES ===");
+  if (entries.length === 0) {
+    lines.push("No food entries logged.");
+  } else {
+    const byDay = new Map<string, FoodEntry[]>();
+    for (const e of entries) {
+      const dk = dayKey(e.timestamp);
+      const arr = byDay.get(dk) || [];
+      arr.push(e);
+      byDay.set(dk, arr);
+    }
+    for (const dk of Array.from(byDay.keys()).sort()) {
+      lines.push(`--- ${dk} ---`);
+      const dayEntries = byDay.get(dk)!.sort((a, b) => b.timestamp - a.timestamp);
+      for (const e of dayEntries) {
+        const time = new Date(e.timestamp).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+        lines.push(`  ${time} — ${e.name}: ${e.calories} kcal (P: ${e.protein}g, C: ${e.carbs}g, F: ${e.fat}g)`);
+      }
+    }
+  }
+  lines.push("");
+
+  lines.push("=== FAVORITES ===");
+  if (favorites.length === 0) {
+    lines.push("No favorites saved.");
+  } else {
+    for (const f of favorites) {
+      lines.push(`  ${f.name}: ${f.calories} kcal (P: ${f.protein}g, C: ${f.carbs}g, F: ${f.fat}g)`);
+    }
+  }
+  lines.push("");
+
+  const content = lines.join("\n");
+  const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `calorie-tracker-export-${now.toISOString().slice(0, 10)}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }
