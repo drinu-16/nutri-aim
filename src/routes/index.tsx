@@ -1810,6 +1810,7 @@ function HistoryPanel({
                   <AddEntryDialog
                     defaultTimestamp={addForDate(k)}
                     onAdd={onAdd}
+                    favorites={favorites}
                     trigger={
                       <Button size="sm" variant="outline" className="h-7 gap-1">
                         <Plus className="h-3.5 w-3.5" /> Add
