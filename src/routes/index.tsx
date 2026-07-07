@@ -1860,8 +1860,10 @@ function HistoryPanel({
 
 function AddEntryForPastDay({
   onAdd,
+  favorites,
 }: {
   onAdd: (e: Omit<FoodEntry, "id" | "timestamp"> & { timestamp?: number }) => void;
+  favorites?: FoodEntry[];
 }) {
   const today = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -1883,6 +1885,7 @@ function AddEntryForPastDay({
       <AddEntryDialog
         defaultTimestamp={ts}
         onAdd={onAdd}
+        favorites={favorites}
         trigger={
           <Button size="sm" className="gap-1">
             <Plus className="h-4 w-4" /> Add
