@@ -1770,7 +1770,7 @@ function HistoryPanel({
       <Card>
         <CardContent className="flex items-center justify-between py-3">
           <div className="text-sm text-muted-foreground">Log a meal for a previous day</div>
-          <AddEntryForPastDay onAdd={onAdd} />
+          <AddEntryForPastDay onAdd={onAdd} favorites={favorites} />
         </CardContent>
       </Card>
 
