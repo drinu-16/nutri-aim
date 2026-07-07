@@ -1539,10 +1539,12 @@ function AddEntryDialog({
   defaultTimestamp,
   trigger,
   onAdd,
+  favorites,
 }: {
   defaultTimestamp: number;
   trigger: ReactNode;
   onAdd: (e: Omit<FoodEntry, "id" | "timestamp"> & { timestamp?: number }) => void;
+  favorites?: FoodEntry[];
 }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -1556,6 +1558,13 @@ function AddEntryDialog({
     setProtein("");
     setCarbs("");
     setFat("");
+  };
+  const applyFavorite = (f: FoodEntry) => {
+    setName(f.name);
+    setCalories(String(f.calories));
+    setProtein(String(f.protein));
+    setCarbs(String(f.carbs));
+    setFat(String(f.fat));
   };
   return (
     <Dialog
@@ -1577,7 +1586,27 @@ function AddEntryDialog({
             })}
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-3">
+        <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
+          {favorites && favorites.length > 0 && (
+            <div className="space-y-2">
+              <Label className="text-xs text-muted-foreground">From favourites</Label>
+              <div className="flex flex-wrap gap-2">
+                {favorites.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => applyFavorite(f)}
+                    className="inline-flex items-center gap-1 rounded-full border bg-card px-2.5 py-1 text-xs hover:bg-accent transition-colors"
+                    title={`${f.name} · ${f.calories} kcal`}
+                  >
+                    <Star className="h-3 w-3 text-yellow-500 fill-current" />
+                    <span className="truncate max-w-[140px]">{f.name}</span>
+                    <span className="tabular-nums text-muted-foreground">{f.calories}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="space-y-1">
             <Label>Name</Label>
             <Input value={name} onChange={(e) => setName(e.target.value)} />
@@ -1741,7 +1770,7 @@ function HistoryPanel({
       <Card>
         <CardContent className="flex items-center justify-between py-3">
           <div className="text-sm text-muted-foreground">Log a meal for a previous day</div>
-          <AddEntryForPastDay onAdd={onAdd} />
+          <AddEntryForPastDay onAdd={onAdd} favorites={favorites} />
         </CardContent>
       </Card>
 
@@ -1781,6 +1810,7 @@ function HistoryPanel({
                   <AddEntryDialog
                     defaultTimestamp={addForDate(k)}
                     onAdd={onAdd}
+                    favorites={favorites}
                     trigger={
                       <Button size="sm" variant="outline" className="h-7 gap-1">
                         <Plus className="h-3.5 w-3.5" /> Add
@@ -1831,8 +1861,10 @@ function HistoryPanel({
 
 function AddEntryForPastDay({
   onAdd,
+  favorites,
 }: {
   onAdd: (e: Omit<FoodEntry, "id" | "timestamp"> & { timestamp?: number }) => void;
+  favorites?: FoodEntry[];
 }) {
   const today = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -1854,6 +1886,7 @@ function AddEntryForPastDay({
       <AddEntryDialog
         defaultTimestamp={ts}
         onAdd={onAdd}
+        favorites={favorites}
         trigger={
           <Button size="sm" className="gap-1">
             <Plus className="h-4 w-4" /> Add
